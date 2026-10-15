@@ -2153,6 +2153,17 @@ async function processPayment(e) {
     if (cloudData) { window.productsData = cloudData; }
     orderSucceeded = true;
 
+    // 给 Tommy 发 Telegram/Bark 订单提醒：只传订单号，真正的订单详情由服务器自己去数据库
+    // 查（见 api/notify-order.js 顶部注释，这样设计是为了不采信前端传来的订单内容）。
+    // 不 await——这一步失败/卡顿不该拖慢顾客这边"支付成功"的页面反馈，失败了也安静忽略，
+    // 顾客不会看到任何异常。
+    fetch('/api/notify-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({ orderId })
+    }).catch(() => {});
+
     setTimeout(() => {
       document.getElementById('checkout-form').classList.add('hidden');
       document.getElementById('checkout-success').classList.remove('hidden');
