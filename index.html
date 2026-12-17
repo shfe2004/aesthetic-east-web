@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aesthetic East - Handcrafted Press-Ons & Antiques</title>
+  <title>Aesthetic East - Handcrafted Press-Ons & Chinese Furniture</title>
   <!-- 已从 Tailwind Play CDN（体积大、控制台会警告"不建议用于生产环境"）换成构建好的静态 CSS。
        这份 CSS 是根据 index.html / admin.html / js/*.js 里实际用到的 class 扫描生成的，
        只有 27KB 左右；以后如果新增了页面上没出现过的新 class，需要重新跑一次构建才会生效
@@ -24,7 +24,7 @@
 
   <!-- 始终固定在屏幕最顶部的促销横幅 -->
   <div class="sticky top-0 z-50 bg-black text-amber-200 text-xs py-2 px-4 text-center font-medium shadow-md flex items-center justify-center gap-2">
-    <span id="site-banner-text" data-i18n="topBanner">✨ Free US Shipping on Nails & Merch over $50 | White-Glove Freight for Antiques</span>
+    <span id="site-banner-text" data-i18n="topBanner">✨ Free US Shipping on Nails & Merch over $50 | Furniture Freight Quoted Individually</span>
   </div>
 
   <!-- 顶部 Header 导航 -->
@@ -64,7 +64,7 @@
           Curated Asian Aesthetics
         </span>
         <h1 id="site-hero-title" data-i18n="heroTitle" class="text-2xl md:text-4xl font-extrabold font-serif leading-tight">
-          Handcrafted Press-Ons & Timeless Chinese Antiques
+          Handcrafted Press-Ons & Chinese Furniture
         </h1>
         <p id="site-hero-desc" data-i18n="heroDesc" class="text-xs md:text-sm text-stone-300 leading-relaxed">
           Bringing oriental craftsmanship and pop art into modern American homes.
@@ -82,6 +82,7 @@
         <div>
           <h2 class="text-xl font-bold text-stone-900 font-serif" data-i18n="nailsSectionTitle">Handcrafted Press-On Nails</h2>
           <p class="text-xs text-stone-400 mt-0.5" data-i18n="nailsSubTitle">Click image to enlarge · View custom size specs inside</p>
+          <p class="text-[11px] text-amber-800 mt-1"><span data-i18n="nailsPolicyNote">Press-on nails are made to order and are not returnable once shipped, except for defects or errors.</span> <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold" data-i18n="policyLinkLabel">Shipping & Returns Policy</a></p>
         </div>
 
         <!-- 手工制作视频：改成一个小圆形"工艺徽章"，跟分区标题并排放在同一行，不再单独
@@ -142,6 +143,7 @@
              后台"网站全局配置"里的 ship_promise_hours，留空就不显示），不是靠 data-i18n，
              因为要把小时数拼进句子里。购物车含古董家具时也不会显示（家具不适用这条承诺）。 -->
         <p id="cart-ship-promise-note" class="hidden text-[11px] text-stone-500 bg-stone-50 border border-stone-200 rounded-lg p-2 text-center"></p>
+        <p class="text-[11px] text-stone-400 text-center"><span data-i18n="policyCartNote">Custom-made and personalized items are final sale once shipped (defects excepted).</span> <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold" data-i18n="policyLinkLabel">Shipping & Returns Policy</a></p>
         <button id="proceed-checkout-btn" onclick="openCheckoutModal()" class="w-full bg-stone-900 hover:bg-stone-800 text-white font-bold py-3.5 rounded-xl transition shadow-md flex items-center justify-center gap-2 disabled:hover:bg-stone-900">
           <span data-i18n="checkoutBtn">Proceed to Checkout</span>
           <i class="fa-solid fa-arrow-right text-xs"></i>
@@ -402,16 +404,19 @@
           <div class="flex justify-between"><span data-i18n="shippingLabel">Shipping:</span><span id="checkout-shipping">--</span></div>
           <div class="flex justify-between font-bold text-stone-900 pt-1.5 border-t"><span data-i18n="totalLabel">Total:</span><span id="checkout-total">$0.00</span></div>
         </div>
+        <p class="text-[11px] text-stone-500 text-center"><span data-i18n="policyCheckoutNote">By placing your order you agree to our</span> <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold" data-i18n="policyLinkLabel">Shipping & Returns Policy</a></p>
         <button type="submit" id="pay-submit-btn" class="w-full bg-amber-800 hover:bg-amber-900 text-white font-bold py-3.5 rounded-xl transition shadow-md" data-i18n="payBtn">
           Complete Payment (Test Mode)
         </button>
       </form>
 
-      <div id="checkout-success" class="hidden text-center py-6 space-y-3">
+      <div id="checkout-success" class="hidden text-center py-2 space-y-3">
         <i class="fa-solid fa-circle-check text-5xl text-emerald-600"></i>
         <h3 class="text-xl font-bold text-stone-900" data-i18n="successTitle">Thank You for Your Order!</h3>
         <p class="text-xs text-stone-500"><span data-i18n="successDesc">Order confirmation has been generated for</span> <span id="success-cust-name" class="font-bold"></span>.</p>
-        <p class="text-[11px] text-stone-400">Order ID: <span id="success-order-id" class="font-mono font-semibold text-stone-600"></span></p>
+        <p class="text-[11px] text-stone-400 hidden">Order ID: <span id="success-order-id" class="font-mono font-semibold text-stone-600"></span></p>
+        <!-- 完整订单清单：由 js/app.js 的 renderOrderReceipt() 填充 -->
+        <div id="receipt-body" class="text-xs"></div>
         <button onclick="closeCheckoutModal()" class="mt-4 bg-stone-900 text-white text-xs px-6 py-2.5 rounded-xl font-bold" data-i18n="continueShoppingBtn">
           Continue Shopping
         </button>
@@ -419,9 +424,21 @@
     </div>
   </div>
 
+  <!-- 配送与退货政策弹窗：内容由 js/app.js 的 getPolicySections() 生成（中英文） -->
+  <div id="modal-policy" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-4" style="z-index:60" onclick="if(event.target===this) closePolicyModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 relative shadow-2xl max-h-[90vh] overflow-y-auto">
+      <button onclick="closePolicyModal()" class="absolute top-4 right-4 text-stone-400 hover:text-stone-800">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+      <h3 id="policy-title" class="text-lg font-bold text-stone-900 border-b pb-2">Shipping & Returns Policy</h3>
+      <div id="policy-body" class="space-y-4 text-xs text-stone-600"></div>
+    </div>
+  </div>
+
   <footer class="bg-stone-900 text-stone-400 text-xs py-8 border-t border-stone-800">
     <div class="max-w-6xl mx-auto px-4 text-center space-y-2">
       <p>© 2026 Aesthetic East. All rights reserved.</p>
+      <p><a href="#" onclick="openPolicyModal(); return false;" class="underline" data-i18n="policyFooterLink">Shipping & Returns Policy</a></p>
       <p class="text-stone-500" data-i18n="footerSub">Mobile-First Dynamic E-Commerce Storefront</p>
     </div>
   </footer>

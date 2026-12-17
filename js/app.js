@@ -63,17 +63,17 @@ const NAIL_SIZE_FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 // 现在把两份字典合并成这一份，index.html 里重复的那段内联脚本已经删除。
 const i18n = {
   en: {
-    topBanner: "✨ Free US Shipping on Nails & Merch over $50 | White-Glove Freight for Antiques",
+    topBanner: "✨ Free US Shipping on Nails & Merch over $50 | Furniture Freight Quoted Individually",
     adminBtn: "Admin",
     heroTag: "Curated Asian Aesthetics",
-    heroTitle: "Handcrafted Press-Ons & Timeless Chinese Antiques",
+    heroTitle: "Handcrafted Press-Ons & Chinese Furniture",
     heroDesc: "Bringing oriental craftsmanship and pop art into modern American homes.",
     nailsSectionTitle: "Handcrafted Press-On Nails",
     nailsSubTitle: "Click image to enlarge · View custom size specs inside",
     merchSectionTitle: "Original Acrylic Merch",
     merchSubTitle: "High definition printing & standees",
     furnitureSectionTitle: "Restored Antique Furniture",
-    furnitureSubTitle: "Authentic 19th-century craftsmanship",
+    furnitureSubTitle: "One-of-a-kind pieces · See each listing for condition details",
     loadingText: "Loading...",
     noItemsInFilter: "No items yet.",
     cartTitle: "Shopping Bag",
@@ -104,6 +104,32 @@ const i18n = {
     successTitle: "Thank You for Your Order!",
     successDesc: "Order confirmation has been generated for",
     continueShoppingBtn: "Continue Shopping",
+    receiptTitle: "Order Summary",
+    receiptOrderId: "Order ID",
+    receiptSaveHint: "Please keep your Order ID. You will need it for any question, cancellation or return.",
+    receiptItems: "Items",
+    receiptQty: "Qty",
+    receiptSubtotal: "Subtotal",
+    receiptTax: "Sales Tax",
+    receiptShipping: "Shipping",
+    receiptShippingFree: "Free",
+    receiptShippingTbd: "To be quoted",
+    receiptTotal: "Total",
+    receiptShipTo: "Ship To",
+    receiptShipMethod: "Shipping Method",
+    receiptShipMethodFreight: "Freight / manually quoted",
+    receiptContactEmail: "Order contact email",
+    receiptTrackingNote: "Your tracking number is not available yet. It is created when your order ships, and we will send it to {email}.",
+    receiptFurnitureShipNote: "Your order contains antique furniture. The shipping cost will be quoted separately and confirmed with you before it ships. The total above does not include it yet.",
+    receiptQuestions: "Questions, cancellations or returns: email {email} and include your Order ID.",
+    policyLinkLabel: "Shipping & Returns Policy",
+    policyTitle: "Shipping & Returns Policy",
+    policyFooterLink: "Shipping & Returns Policy",
+    policyCartNote: "Custom-made and personalized items are final sale once shipped (defects excepted).",
+    policyCheckoutNote: "By placing your order you agree to our",
+    nailsPolicyNote: "Press-on nails are made to order and are not returnable once shipped, except for defects or errors.",
+    policyNote_merch: "Personalized / custom items are final sale once shipped, except for defects or errors.",
+    policyNote_furniture: "Each piece is one of a kind and final sale once shipped, except if damaged or materially not as described.",
     footerSub: "Mobile-First Dynamic E-Commerce Storefront",
     sizeGuide: "Size Guide",
     calcShippingBtn: "Recalculate Shipping",
@@ -134,17 +160,17 @@ const i18n = {
     tieredPricingFromLabel: "from"
   },
   zh: {
-    topBanner: "✨ 穿戴甲与周边满$50免美国境内运费 | 古董家具专享专业白手套物流配送",
+    topBanner: "✨ 穿戴甲与周边满$50免美国境内运费 | 家具运费单独报价",
     adminBtn: "管理后台",
     heroTag: "精选东方美学",
-    heroTitle: "手工精制穿戴甲与流光岁月的东方古董",
+    heroTitle: "手工穿戴甲与东方家具",
     heroDesc: "将东方手工艺与现代波普艺术完美融入北美现代家居生活。",
     nailsSectionTitle: "纯手工定制穿戴甲",
     nailsSubTitle: "点击图片放大 · 内含标准与定制尺寸规格指南",
     merchSectionTitle: "原创动漫与艺术周边",
     merchSubTitle: "高清数码印花与精品亚克力立牌",
     furnitureSectionTitle: "经典修复古董家具",
-    furnitureSubTitle: "传承十九世纪正宗东方木作工艺",
+    furnitureSubTitle: "每件均为独一无二的单品 · 成色与修复情况详见商品说明",
     loadingText: "加载中...",
     noItemsInFilter: "暂无商品。",
     cartTitle: "购物袋",
@@ -175,6 +201,32 @@ const i18n = {
     successTitle: "感谢您的订购！",
     successDesc: "订单确认信已成功生成，收件人：",
     continueShoppingBtn: "继续购物",
+    receiptTitle: "订单清单",
+    receiptOrderId: "订单号",
+    receiptSaveHint: "请保存好订单号，咨询、取消订单或退货时都需要提供。",
+    receiptItems: "商品",
+    receiptQty: "数量",
+    receiptSubtotal: "商品小计",
+    receiptTax: "销售税",
+    receiptShipping: "运费",
+    receiptShippingFree: "免运费",
+    receiptShippingTbd: "待报价",
+    receiptTotal: "合计",
+    receiptShipTo: "收货信息",
+    receiptShipMethod: "配送方式",
+    receiptShipMethodFreight: "货运 / 人工报价",
+    receiptContactEmail: "订单联系邮箱",
+    receiptTrackingNote: "运单号暂未生成，订单发货时才会产生，我们会发送到 {email}。",
+    receiptFurnitureShipNote: "您的订单包含古董家具，运费将另行报价，发货前会与您确认。上方合计暂不含这部分运费。",
+    receiptQuestions: "咨询、取消订单或退货请发邮件至 {email}，并注明订单号。",
+    policyLinkLabel: "配送与退货政策",
+    policyTitle: "配送与退货政策",
+    policyFooterLink: "配送与退货政策",
+    policyCartNote: "定制与个性化商品发货后不接受退货（存在质量问题除外）。",
+    policyCheckoutNote: "提交订单即表示您同意我们的",
+    nailsPolicyNote: "穿戴甲为接单后制作，发货后不接受退换（质量问题或我方发错除外）。",
+    policyNote_merch: "个性化/定制商品发货后不接受退货（质量问题或我方发错除外）。",
+    policyNote_furniture: "每件均为独一无二的单品，发货后不接受退货（运输损坏或与描述严重不符除外）。",
     footerSub: "移动优先的高性能动态电商前台",
     sizeGuide: "尺寸指南",
     calcShippingBtn: "重新计算运费",
@@ -828,6 +880,7 @@ function renderPage() {
   renderNails();
   renderCategorySections();
   updateCartUI();
+  if (lastReceipt) renderOrderReceipt();
   // 结算弹窗如果正好开着（比如顾客在结算页中途切换了语言），这条提示也要跟着换语言；
   // updateCartUI() 只会刷新购物车抽屉那一份，结算弹窗这份要单独再刷新一次
   renderShipPromiseNote('checkout-ship-promise-note');
@@ -879,6 +932,7 @@ function renderCategorySections() {
             <div>
               <h2 class="text-xl font-bold text-stone-900 font-serif">${titleText}</h2>
               ${subtitleText ? `<p class="text-xs text-stone-400 mt-0.5">${subtitleText}</p>` : ''}
+              ${(i18n[currentLang] && i18n[currentLang]['policyNote_' + cat.id]) ? `<p class="text-[11px] text-amber-800 mt-1">${i18n[currentLang]['policyNote_' + cat.id]} <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold">${i18n[currentLang].policyLinkLabel}</a></p>` : ''}
             </div>
           </div>
           ${chipsHtml}
@@ -2016,6 +2070,141 @@ function selectShippingRate(idx) {
   updateCheckoutTotalsUI();
 }
 
+
+// ============================================================
+// 配送与退货政策 + 下单成功后的完整订单清单
+// ============================================================
+// 政策里的天数、客服邮箱集中在这里，改这一处，政策弹窗和订单清单里的文字会一起变。
+// ⚠ 上线前请确认：SUPPORT_EMAIL 必须是一个真的能收到邮件的地址（比如在 Cloudflare 里
+//    开 Email Routing，把 support@huahua-art.com 转发到你自己的邮箱）。
+const POLICY_CFG = {
+  returnDays: 14,      // 标准（非定制）亚克力商品：签收后几天内可申请退货
+  reportDays: 3,       // 商品有缺陷/发错/运输损坏：签收后几天内要联系我们
+  refundDays: 7        // 收到退货（或取消订单）后几个工作日内退款
+};
+const SUPPORT_EMAIL = 'support@huahua-art.com';
+
+function escapeHtml(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function getPolicySections() {
+  const c = POLICY_CFG, em = SUPPORT_EMAIL;
+  if (currentLang === 'zh') {
+    return [
+      ['发货前取消', '订单发货前，您可以随时取消。请发邮件到 ' + em + ' 并注明订单号，我们会全额退款，包括已收取的销售税和运费。订单一旦发出，适用下面的退货规则。'],
+      ['发货时间', '我们会按结算页显示的时间发货。如果无法按时发出，我们会通知您，您可以选择接受新的发货日期，或取消订单并获得全额退款。'],
+      ['穿戴甲', '穿戴甲按您选择的款式和尺寸接单制作，且属于个人护理用品。发货后不接受退换，但商品有质量问题、运输损坏或我们发错货时除外（见下方"商品有问题"）。'],
+      ['亚克力周边', '标准款商品：签收后 ' + c.returnDays + ' 天内可申请退货，商品须未使用、原包装完好，退货运费由买家承担。个性化/定制商品：发货后不接受退货，但商品有质量问题、运输损坏或我们发错货时除外。'],
+      ['古董家具', '每件家具都是独一无二的单品，描述和照片会尽量如实呈现其年代迹象、磨损和修复情况。发货后不接受退货，但商品在运输中损坏、或与商品说明严重不符时除外。货运签收时请先检查，如有损坏请在承运方的签收单上注明，并保留全部包装。'],
+      ['商品有问题', '如果商品有质量问题、运输损坏、发错货或与说明严重不符，请在签收后 ' + c.reportDays + ' 天内发邮件联系我们，附上订单号和照片。确认后，我们承担退回运费，并为您更换或全额退款（含销售税和原运费）。'],
+      ['如何申请', '发邮件到 ' + em + '，写明订单号、商品和原因。未经我们确认，请不要直接寄回商品。'],
+      ['退款方式与时间', '退款会退回到原支付方式，在我们收到退货（或确认取消订单）后 ' + c.refundDays + ' 个工作日内处理。退款商品对应的销售税会一并退还。原运费只在发货前取消、或属于我方责任（质量问题、发错货、与说明不符）时退还。']
+    ];
+  }
+  return [
+    ['Cancelling before shipment', 'You can cancel any time before your order ships. Email ' + em + ' with your Order ID and we will refund the full amount, including sales tax and shipping. Once an order has shipped, the return rules below apply.'],
+    ['Shipping time', 'We ship within the time shown at checkout. If we cannot ship on time, we will notify you, and you may accept the new ship date or cancel for a full refund.'],
+    ['Press-on nails', 'Press-on nails are made to order in the shape and size you select, and are a personal care item. Once shipped they cannot be returned or exchanged, except for defects, damage in transit, or an error on our part (see "Problems with your order" below).'],
+    ['Acrylic merch', 'Standard items can be returned within ' + c.returnDays + ' days of delivery if unused and in original packaging; the buyer pays return shipping. Personalized or custom items cannot be returned once shipped, except for defects, damage in transit, or an error on our part.'],
+    ['Antique furniture', 'Every piece is one of a kind. Our descriptions and photos aim to show signs of age, wear and any restoration as accurately as we can. Once shipped, furniture cannot be returned, except if it is damaged in transit or materially different from its description. Please inspect freight deliveries on arrival, note any damage on the carrier\u2019s delivery receipt, and keep all packaging.'],
+    ['Problems with your order', 'If an item is defective, damaged in transit, the wrong item, or materially not as described, email us within ' + c.reportDays + ' days of delivery with your Order ID and photos. Once confirmed, we pay the return shipping and either replace the item or refund it in full, including sales tax and the original shipping.'],
+    ['How to start a request', 'Email ' + em + ' with your Order ID, the item and the reason. Please do not send anything back until we confirm.'],
+    ['Refunds', 'Refunds go back to the original payment method and are processed within ' + c.refundDays + ' business days after we receive the return (or confirm the cancellation). Sales tax on refunded items is refunded too. The original shipping charge is refunded only for cancellations before shipment, or when the problem is on our side (defect, wrong item, not as described).']
+  ];
+}
+
+function openPolicyModal() {
+  const modal = document.getElementById('modal-policy');
+  if (!modal) return;
+  const titleEl = document.getElementById('policy-title');
+  const bodyEl = document.getElementById('policy-body');
+  if (titleEl) titleEl.innerText = (i18n[currentLang] && i18n[currentLang].policyTitle) || 'Shipping & Returns Policy';
+  if (bodyEl) {
+    bodyEl.innerHTML = getPolicySections().map(function (sec) {
+      return '<div><h4 class="font-bold text-stone-900" style="margin-bottom:2px">' + escapeHtml(sec[0]) + '</h4><p>' + escapeHtml(sec[1]) + '</p></div>';
+    }).join('');
+  }
+  modal.classList.remove('hidden');
+}
+function closePolicyModal() {
+  const modal = document.getElementById('modal-policy');
+  if (modal) modal.classList.add('hidden');
+}
+
+// 最近一次成功下单的快照：直接用写进订单表的那份数据（orderPayload / itemsPayload），
+// 所以清单上的每个数字都跟数据库里存的完全一致，不会出现"页面显示的和实际记录的不一样"。
+let lastReceipt = null;
+
+function renderOrderReceipt() {
+  const box = document.getElementById('receipt-body');
+  if (!box || !lastReceipt) return;
+  const r = lastReceipt;
+  const L = i18n[currentLang] || i18n.en;
+  const money = function (n) { return '$' + Number(n || 0).toFixed(2); };
+
+  const itemsHtml = r.items.map(function (it) {
+    const variant = (it.variant_shape || it.variant_size)
+      ? '<p class="text-[11px] text-stone-500">' + escapeHtml([it.variant_shape, it.variant_size].filter(Boolean).join(' / ')) + '</p>' : '';
+    return '<div class="flex justify-between gap-3 py-1.5 border-b border-stone-100">'
+      + '<div class="min-w-0"><p class="font-semibold text-stone-800">' + escapeHtml(it.title) + '</p>' + variant
+      + '<p class="text-[11px] text-stone-500">' + money(it.unit_price) + ' \u00d7 ' + it.qty + '</p></div>'
+      + '<div class="font-semibold text-stone-800" style="white-space:nowrap">' + money(it.unit_price * it.qty) + '</div></div>';
+  }).join('');
+
+  let shippingText;
+  if (r.manualShipping) shippingText = L.receiptShippingTbd;
+  else if (r.freeShippingApplied) shippingText = L.receiptShippingFree;
+  else shippingText = money(r.shippingCost);
+
+  const methodText = r.manualShipping
+    ? L.receiptShipMethodFreight
+    : [r.carrier, r.service].filter(Boolean).join(' ');
+
+  const pct = (r.taxRate * 100).toFixed(2).replace(/\.?0+$/, '');
+  const addrLines = [
+    escapeHtml(r.name),
+    escapeHtml(r.address) + (r.address2 ? ', ' + escapeHtml(r.address2) : ''),
+    escapeHtml(r.city) + ', ' + escapeHtml(r.state) + ' ' + escapeHtml(r.zip)
+  ].join('<br>');
+
+  let promiseHtml = '';
+  if (r.shipPromiseHours && !r.hasFurniture) {
+    const tpl = (L.shipPromiseTemplate || '');
+    promiseHtml = '<p class="text-stone-600">' + escapeHtml(tpl.replace('{h}', r.shipPromiseHours)) + '</p>';
+  }
+  const emailB = '<span class="font-semibold">' + escapeHtml(r.email) + '</span>';
+  const trackingHtml = escapeHtml(L.receiptTrackingNote).replace('{email}', emailB);
+  const questionsHtml = escapeHtml(L.receiptQuestions).replace('{email}', '<span class="font-semibold">' + escapeHtml(SUPPORT_EMAIL) + '</span>');
+
+  box.innerHTML =
+    '<div class="text-left space-y-3">'
+    + '<div class="bg-stone-50 border rounded-xl p-3 text-center">'
+    +   '<p class="text-[11px] text-stone-500">' + escapeHtml(L.receiptOrderId) + '</p>'
+    +   '<p class="font-mono font-bold text-stone-900 text-sm">' + escapeHtml(r.orderId) + '</p>'
+    +   '<p class="text-[11px] text-stone-500 mt-1">' + escapeHtml(L.receiptSaveHint) + '</p>'
+    + '</div>'
+    + '<div><p class="font-bold text-stone-900 mb-1">' + escapeHtml(L.receiptItems) + '</p>' + itemsHtml + '</div>'
+    + '<div class="bg-stone-50 p-3.5 rounded-xl text-xs space-y-1.5 text-stone-600 border">'
+    +   '<div class="flex justify-between"><span>' + escapeHtml(L.receiptSubtotal) + '</span><span>' + money(r.subtotal) + '</span></div>'
+    +   '<div class="flex justify-between"><span>' + escapeHtml(L.receiptTax) + ' (' + pct + '%)</span><span>' + money(r.tax) + '</span></div>'
+    +   '<div class="flex justify-between"><span>' + escapeHtml(L.receiptShipping) + '</span><span>' + escapeHtml(shippingText) + '</span></div>'
+    +   '<div class="flex justify-between font-bold text-stone-900 pt-1.5 border-t"><span>' + escapeHtml(L.receiptTotal) + '</span><span>' + money(r.total) + '</span></div>'
+    + '</div>'
+    + (r.manualShipping ? '<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">' + escapeHtml(L.receiptFurnitureShipNote) + '</p>' : '')
+    + '<div class="grid grid-cols-1 gap-2">'
+    +   '<div><p class="font-bold text-stone-900">' + escapeHtml(L.receiptShipTo) + '</p><p class="text-stone-600">' + addrLines + '</p></div>'
+    +   '<div><p class="font-bold text-stone-900">' + escapeHtml(L.receiptShipMethod) + '</p><p class="text-stone-600">' + escapeHtml(methodText) + '</p></div>'
+    + '</div>'
+    + promiseHtml
+    + '<p class="text-stone-600">' + trackingHtml + '</p>'
+    + '<p class="text-stone-600">' + questionsHtml + '</p>'
+    + '<p class="text-center"><a href="#" onclick="openPolicyModal(); return false;" class="underline text-stone-600 font-semibold">' + escapeHtml(L.policyLinkLabel) + '</a></p>'
+    + '</div>';
+}
+
 function closeCheckoutModal() {
   document.getElementById('modal-checkout')?.classList.add('hidden');
 }
@@ -2153,6 +2342,23 @@ async function processPayment(e) {
     if (cloudData) { window.productsData = cloudData; }
     orderSucceeded = true;
 
+    // 订单清单快照（在购物车被清空之前取）：用的就是刚写进订单表的那份数据
+    lastReceipt = {
+      orderId: orderId,
+      name: `${firstName} ${lastName}`.trim(),
+      email: email,
+      address: address, address2: address2, city: city, state: state, zip: zip,
+      items: itemsPayload.map(it => ({ ...it })),
+      subtotal: subtotal, tax: tax, shippingCost: shippingCost, total: total,
+      taxRate: siteTaxRate,
+      manualShipping: !!selectedShippingRate.manual,
+      freeShippingApplied: !!selectedShippingRate.freeShippingApplied,
+      carrier: selectedShippingRate.carrier || null,
+      service: selectedShippingRate.service || null,
+      hasFurniture: cart.some(c => c.category === 'furniture'),
+      shipPromiseHours: shipPromiseHours
+    };
+
     // 给 Tommy 发 Telegram/Bark 订单提醒：只传订单号，真正的订单详情由服务器自己去数据库
     // 查（见 api/notify-order.js 顶部注释，这样设计是为了不采信前端传来的订单内容）。
     // 不 await——这一步失败/卡顿不该拖慢顾客这边"支付成功"的页面反馈，失败了也安静忽略，
@@ -2170,6 +2376,7 @@ async function processPayment(e) {
       document.getElementById('success-cust-name').innerText = `${firstName} ${lastName}`;
       const orderIdEl = document.getElementById('success-order-id');
       if (orderIdEl) orderIdEl.innerText = orderId;
+      renderOrderReceipt();
       cart = [];
       cartStockStatus = {};
       selectedShippingRate = null;
