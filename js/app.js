@@ -962,8 +962,8 @@ function renderSimpleCategory(cat) {
     return `
       <div id="product-card-${item.id}" data-category="${cat.id}" class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden border border-stone-100 flex flex-col justify-between h-full">
         <div>
-          <div class="relative bg-stone-100 ${aspectClass} overflow-hidden group cursor-pointer" onclick="openZoomModal('${mainImg}')">
-            <img src="${mainImg}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+          <div class="relative bg-white ${aspectClass} overflow-hidden group cursor-pointer" onclick="openZoomModal('${mainImg}')">
+            <img src="${mainImg}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105">
             <span class="absolute top-3 left-3 ${item.tagClass || tagDefaultClass} text-xs font-semibold px-3 py-1 rounded-full shadow-sm">
               ${item.tagKey || 'New'}
             </span>
@@ -1013,8 +1013,8 @@ function renderNails() {
     return `
       <div id="product-card-${item.id}" data-category="nails" class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden border border-stone-100 flex flex-col justify-between h-full">
         <div>
-          <div class="relative bg-stone-100 aspect-square overflow-hidden group cursor-pointer" onclick="openZoomModal('${mainImg}')">
-            <img id="main-img-${item.id}" src="${mainImg}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+          <div class="relative bg-white aspect-square overflow-hidden group cursor-pointer" onclick="openZoomModal('${mainImg}')">
+            <img id="main-img-${item.id}" src="${mainImg}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105">
             <span class="absolute top-3 left-3 ${item.tagClass || 'bg-stone-900 text-white'} text-xs font-semibold px-3 py-1 rounded-full shadow-sm">
               ${item.tagKey || 'New'}
             </span>
