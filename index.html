@@ -18,17 +18,91 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+    /* ===== 手机端优化（自定义样式，不依赖 Tailwind 重新编译）=====
+       原则：电脑端（鼠标、宽屏）保持原来的样子；触控放大和手机排版只在
+       手机宽度（<640px）或触屏设备（pointer: coarse，如平板）下生效。 */
+    .ae-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ae-chip { display: inline-flex; align-items: center; justify-content: center; padding: 4px 12px; }
+    .ae-tap { display: inline-flex; align-items: center; }
+    .ae-label { display: block; font-size: 11px; font-weight: 600; color: #78716c; margin-bottom: 3px; }
+    .ae-price-top { display: none; }
+    .ae-qty-btn { width: 32px; height: 32px; font-size: 16px; line-height: 1; }
+    .ae-qty-input { width: 36px; height: 32px; font-size: 12px; padding: 0; }
+    .ae-sum-list { max-height: 168px; overflow-y: auto; }
+    /* 弹窗：卡片自己滚动，X 用 sticky 固定在右上角，滚动时一直可见 */
+    .ae-modal-card { max-height: 90vh !important; max-height: 90dvh !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
+    .ae-close-row { position: sticky; top: 0; height: 0; z-index: 20; display: flex; justify-content: flex-end; margin: -16px -16px 0 0; pointer-events: none; }
+    .ae-close-btn { pointer-events: auto; width: 32px; height: 32px; border-radius: 9999px; background: #f5f5f4; color: #78716c; display: flex; align-items: center; justify-content: center; }
+    .ae-close-btn:hover { background: #e7e5e4; color: #1c1917; }
+    .ae-sticky-head { position: sticky; top: 0; background: #fff; z-index: 10; }
+    .ae-modal-title { padding-right: 40px; }
+    /* 页眉：电脑端保持原来的"固定横幅 + 半透明毛玻璃页眉"；手机端在下面的媒体查询里改掉 */
+    .ae-banner { position: sticky; top: 0; z-index: 50; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1); }
+    .ae-header { top: 32px !important; background-color: rgba(255,255,255,.85) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+    .ae-sizetable { min-width: 380px; }
+    /* 结账：City / State / ZIP —— 电脑端一行三列（原样），手机端 City 独占一行 */
+    .ae-csz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    /* 电脑端：输入框标签只给读屏软件用（保持原来只有占位符的紧凑样子），手机端显示 */
+    @media (min-width: 640px) {
+      .ae-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
+    }
+    /* 触屏 / 手机：触控目标至少 44px */
+    @media (pointer: coarse), (max-width: 639px) {
+      .ae-chips { gap: 8px; }
+      .ae-chip { min-height: 44px; min-width: 44px; padding: 0 16px; }
+      .ae-btn44 { min-height: 44px; }
+      .ae-tap { min-height: 44px; padding: 0 4px; }
+      .ae-qty-btn { width: 44px; height: 44px; font-size: 20px; }
+      .ae-qty-input { width: 44px; height: 44px; font-size: 16px; }
+      .ae-close-btn { width: 44px; height: 44px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+      .ae-modal-title { padding-right: 48px; }
+    }
+    @media (max-width: 639px) {
+      .ae-banner { position: static; box-shadow: none; }
+      .ae-header { top: 0 !important; background-color: #fff !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .ae-sizetable { min-width: 0; table-layout: fixed; width: 100%; }
+      .ae-sizetable th { font-size: 9px; letter-spacing: 0 !important; padding-left: 1px; padding-right: 1px; word-break: normal; }
+      .ae-sizetable td { font-size: 11px; padding-left: 1px; padding-right: 1px; }
+      .ae-sizetable th:first-child, .ae-sizetable td:first-child { width: 15%; padding-right: 2px; }
+      .ae-csz { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .ae-csz > :first-child { grid-column: 1 / -1; }
+      .ae-price-top { display: block; }
+      .ae-price-foot { display: none; }
+      .ae-add-full { width: 100%; }
+      .ae-modal-card.ae-padded { padding: 16px !important; }
+      .ae-close-row { margin: -8px -8px 0 0 !important; }
+      .ae-mpad { padding-left: 16px !important; padding-right: 16px !important; }
+      .ae-sizebox { padding: 8px !important; }
+      /* 图片容器：高度跟着图片走，不再被固定比例拉出大块空白；最高不超过屏幕的 42% */
+      .ae-imgbox { aspect-ratio: auto !important; min-height: 160px; }
+      .ae-imgbox > img.ae-img { height: auto !important; max-height: 42vh; width: 100%; object-fit: contain; display: block; margin: 0 auto; }
+      /* Hero 压缩：手机上不要占掉大半个首屏 */
+      .ae-hero-sec { padding-top: 12px !important; padding-bottom: 0 !important; }
+      #site-hero-banner { padding: 8px 14px !important; border-radius: 14px !important; }
+      #site-hero-banner [data-i18n="heroTag"], #site-hero-desc { display: none !important; }
+      #site-hero-title { font-size: 13px; line-height: 1.3; letter-spacing: 0; }
+      [data-i18n="nailsSubTitle"] { display: none; }
+      .ae-thumbs { padding: 6px 12px !important; }
+      main section > div:first-child { margin-bottom: 12px !important; padding-bottom: 8px !important; }
+      main section h2 { font-size: 17px !important; line-height: 1.25; }
+      main { padding-top: 12px !important; }
+      /* 结账输入框：16px 字号避免 iOS 聚焦时自动放大页面；44px 高 */
+      #modal-checkout input, #modal-checkout select { font-size: 16px; min-height: 44px; }
+    }
+    @media (max-width: 420px) {
+      .ae-admin-label { display: none; }
+    }
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen flex flex-col antialiased">
 
   <!-- 始终固定在屏幕最顶部的促销横幅 -->
-  <div class="sticky top-0 z-50 bg-black text-amber-200 text-xs py-2 px-4 text-center font-medium shadow-md flex items-center justify-center gap-2">
-    <span id="site-banner-text" data-i18n="topBanner">✨ Free US Shipping on Nails & Merch over $50 | Furniture Freight Quoted Individually</span>
+  <div class="bg-black text-amber-200 text-xs py-2 px-4 text-center font-medium flex items-center justify-center gap-2 ae-banner">
+    <span id="site-banner-text" data-i18n="topBanner">✨ Free US Shipping on Nails & Merch over $50</span>
   </div>
 
   <!-- 顶部 Header 导航 -->
-  <header class="bg-white/85 backdrop-blur-md border-b border-stone-200/80 sticky top-8 z-40">
+  <header class="border-b border-stone-200/80 sticky z-40 ae-header">
     <div class="max-w-6xl mx-auto px-4 py-3.5 flex justify-between items-center">
 
       <a href="index.html" class="flex items-center gap-2">
@@ -38,7 +112,7 @@
       <div class="flex items-center gap-3">
         <!-- 管理后台入口 -->
         <a href="admin.html" class="text-xs font-semibold text-amber-800 hover:text-amber-900 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200 transition-colors flex items-center gap-1.5 shadow-sm">
-          <i class="fa-solid fa-gear"></i> <span data-i18n="adminBtn">管理后台</span>
+          <i class="fa-solid fa-gear"></i> <span class="ae-admin-label" data-i18n="adminBtn">管理后台</span>
         </a>
 
         <!-- 语言切换按钮 -->
@@ -57,7 +131,7 @@
   </header>
 
   <!-- Hero Banner -->
-  <section class="max-w-6xl mx-auto px-4 pt-8 pb-4 w-full">
+  <section class="max-w-6xl mx-auto px-4 pt-8 pb-4 w-full ae-hero-sec">
     <div id="site-hero-banner" class="bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950 text-amber-50 rounded-3xl p-8 md:p-12 shadow-xl relative overflow-hidden bg-cover bg-center transition-all duration-500">
       <div class="max-w-xl relative z-10 space-y-3">
         <span data-i18n="heroTag" class="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full inline-block">
@@ -82,7 +156,7 @@
         <div>
           <h2 class="text-xl font-bold text-stone-900 font-serif" data-i18n="nailsSectionTitle">Handcrafted Press-On Nails</h2>
           <p class="text-xs text-stone-400 mt-0.5" data-i18n="nailsSubTitle">Click image to enlarge · View custom size specs inside</p>
-          <p class="text-[11px] text-amber-800 mt-1"><span data-i18n="nailsPolicyNote">Press-on nails are made to order and are not returnable once shipped, except for defects or errors.</span> <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold" data-i18n="policyLinkLabel">Shipping & Returns Policy</a></p>
+          <p class="text-[11px] text-amber-800 mt-1"><span data-i18n="nailsPolicyNote">Made to order. Final sale once shipped, except defects.</span> <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold" data-i18n="policyLinkShort">Return policy</a></p>
         </div>
 
         <!-- 手工制作视频：改成一个小圆形"工艺徽章"，跟分区标题并排放在同一行，不再单独
@@ -90,11 +164,14 @@
              无声预览（不出声、不唐突），点一下会弹出居中的大窗口完整播放——交互方式
              跟页面已有的 360°旋转图/放大图模态是同一套，视觉上更统一。 -->
         <button id="nails-video-wrap" onclick="openNailsVideoModal()"
-          class="hidden relative flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-amber-700/80 shadow-sm ring-2 ring-white group">
-          <video id="nails-video" class="w-full h-full object-cover block" muted loop playsinline preload="none"></video>
-          <span class="absolute inset-0 bg-black/10 group-hover:bg-black/25 transition-colors flex items-center justify-center">
-            <i class="fa-solid fa-play text-white text-[10px] drop-shadow"></i>
+          class="hidden flex-shrink-0 flex-col items-center gap-1 group" style="min-width:64px">
+          <span class="relative block w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-amber-700/80 shadow-sm ring-2 ring-white">
+            <video id="nails-video" class="w-full h-full object-cover block" muted loop playsinline preload="none"></video>
+            <span class="absolute inset-0 bg-black/10 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+              <i class="fa-solid fa-play text-white text-[10px] drop-shadow"></i>
+            </span>
           </span>
+          <span class="text-[10px] font-semibold text-amber-800 text-center" style="line-height:1.15;white-space:nowrap" data-i18n="nailsVideoLabel">How it's made</span>
         </button>
       </div>
 
@@ -124,12 +201,14 @@
         <h3 class="font-bold text-stone-900 text-base flex items-center gap-2">
           <i class="fa-solid fa-bag-shopping text-amber-800"></i> <span data-i18n="cartTitle">Shopping Bag</span>
         </h3>
-        <button onclick="closeCartDrawer()" class="text-stone-400 hover:text-stone-800 text-lg p-1">
+        <button onclick="closeCartDrawer()" aria-label="Close" class="ae-close-btn">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <div id="cart-items" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
-      <div class="p-5 border-t border-stone-100 bg-stone-50/50 space-y-4">
+      <div id="cart-footer" class="p-5 border-t border-stone-100 bg-stone-50/50 space-y-4">
+        <!-- 离免邮门槛还差多少：由 js/app.js 的 updateCartUI() 填充 -->
+        <div id="cart-free-ship-note" class="hidden"></div>
         <div class="flex items-center justify-between text-base font-extrabold text-stone-900">
           <span data-i18n="subtotalLabel">Subtotal</span>
           <span id="cart-total">$0.00</span>
@@ -144,7 +223,7 @@
              因为要把小时数拼进句子里。购物车含古董家具时也不会显示（家具不适用这条承诺）。 -->
         <p id="cart-ship-promise-note" class="hidden text-[11px] text-stone-500 bg-stone-50 border border-stone-200 rounded-lg p-2 text-center"></p>
         <p class="text-[11px] text-stone-400 text-center"><span data-i18n="policyCartNote">Custom-made and personalized items are final sale once shipped (defects excepted).</span> <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold" data-i18n="policyLinkLabel">Shipping & Returns Policy</a></p>
-        <button id="proceed-checkout-btn" onclick="openCheckoutModal()" class="w-full bg-stone-900 hover:bg-stone-800 text-white font-bold py-3.5 rounded-xl transition shadow-md flex items-center justify-center gap-2 disabled:hover:bg-stone-900">
+        <button id="proceed-checkout-btn" onclick="openCheckoutModal()" class="ae-btn44 w-full bg-stone-900 hover:bg-stone-800 text-white font-bold py-3.5 rounded-xl transition shadow-md flex items-center justify-center gap-2 disabled:hover:bg-stone-900">
           <span data-i18n="checkoutBtn">Proceed to Checkout</span>
           <i class="fa-solid fa-arrow-right text-xs"></i>
         </button>
@@ -215,15 +294,15 @@
   -->
 
   <!-- 尺寸/规格指南弹窗 (毫米mm与英寸in实时双向换算) -->
-  <div id="modal-dimensions" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-2xl max-w-sm w-full mx-4 overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
-      <div class="flex items-center justify-between px-6 py-4 border-b border-stone-100">
+  <div id="modal-dimensions" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden" onclick="if(event.target===this) closeDimensionsModal()">
+    <div class="bg-white rounded-2xl max-w-sm w-full mx-4 shadow-2xl animate-in fade-in zoom-in duration-200 ae-modal-card" style="padding:0">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-stone-100 ae-sticky-head ae-mpad">
         <h3 id="dim-modal-title" class="font-serif text-base font-bold text-stone-900 truncate pr-2" data-i18n="dimModalTitle">Product Dimensions</h3>
-        <button onclick="closeDimensionsModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500 transition-colors flex-shrink-0">
+        <button onclick="closeDimensionsModal()" aria-label="Close" class="ae-close-btn flex-shrink-0">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div class="p-6 space-y-4">
+      <div class="p-6 space-y-4 ae-mpad">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-stone-400 uppercase tracking-wider" data-i18n="unitConversionLabel">Unit Conversion:</span>
           <div class="inline-flex rounded-lg bg-stone-100 p-0.5 border border-stone-200">
@@ -242,18 +321,18 @@
   </div>
 
   <!-- 穿戴甲尺码对照弹窗 (行业标准指围参考 + 商家自定义覆盖，毫米mm/英寸in切换) -->
-  <div id="modal-size" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden">
-    <div class="bg-white rounded-2xl max-w-lg w-full mx-4 overflow-hidden shadow-2xl">
-      <div class="flex items-center justify-between px-6 py-4 border-b border-stone-100">
+  <div id="modal-size" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden" onclick="if(event.target===this) closeSizeModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full mx-4 shadow-2xl ae-modal-card" style="padding:0">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-stone-100 ae-sticky-head ae-mpad">
         <div class="min-w-0 pr-2">
           <h3 id="size-modal-title" class="font-serif text-base font-bold text-stone-900 truncate">Nail Size Guide</h3>
           <p id="size-modal-note" class="text-[11px] text-stone-400 mt-0.5"></p>
         </div>
-        <button onclick="closeSizeModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-500 transition-colors flex-shrink-0">
+        <button onclick="closeSizeModal()" aria-label="Close" class="ae-close-btn flex-shrink-0">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div class="p-6 space-y-4">
+      <div class="p-6 space-y-4 ae-mpad">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-stone-400 uppercase tracking-wider" data-i18n="unitConversionLabel">Unit Conversion:</span>
           <div class="inline-flex rounded-lg bg-stone-100 p-0.5 border border-stone-200">
@@ -261,11 +340,11 @@
             <button onclick="switchSizeUnit('in')" id="size-btn-in" class="px-3 py-1 rounded-md text-stone-600 hover:text-stone-900 text-xs font-semibold transition-all">INCH</button>
           </div>
         </div>
-        <div class="bg-stone-50 rounded-xl border border-stone-100 p-3 overflow-x-auto">
-          <table class="w-full text-xs border-collapse min-w-[380px]">
+        <div class="bg-stone-50 rounded-xl border border-stone-100 p-3 overflow-x-auto ae-sizebox">
+          <table class="w-full text-xs border-collapse ae-sizetable">
             <thead>
               <tr class="text-stone-400 uppercase tracking-wider text-[10px]">
-                <th class="text-left py-1.5 pr-2">Size</th>
+                <th class="text-left py-1.5">Size</th>
                 <th class="text-center py-1.5 px-1">Thumb</th>
                 <th class="text-center py-1.5 px-1">Index</th>
                 <th class="text-center py-1.5 px-1">Middle</th>
@@ -278,98 +357,99 @@
         </div>
         <p class="text-[11px] text-stone-400">Nail bed width measured at the widest point. Bold values are seller-provided; others use industry standard reference sizes.</p>
       </div>
-      <div class="px-6 py-4 bg-stone-50 border-t border-stone-100 flex justify-end">
-        <button onclick="closeSizeModal()" class="bg-stone-900 text-white text-xs font-bold px-5 py-2.5 rounded-xl hover:bg-stone-800 transition-colors" data-i18n="closeBtn">Close</button>
+      <div class="px-6 py-4 bg-stone-50 border-t border-stone-100 flex justify-end ae-mpad">
+        <button onclick="closeSizeModal()" class="ae-btn44 bg-stone-900 text-white text-xs font-bold px-5 py-2.5 rounded-xl hover:bg-stone-800 transition-colors" data-i18n="closeBtn">Close</button>
       </div>
     </div>
   </div>
 
   <!-- 结算 Modal -->
-  <div id="modal-checkout" class="fixed inset-0 z-50 bg-black/60 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 relative shadow-2xl max-h-[90vh] overflow-y-auto">
-      <button onclick="closeCheckoutModal()" class="absolute top-4 right-4 text-stone-400 hover:text-stone-800">
-        <i class="fa-solid fa-xmark text-lg"></i>
-      </button>
+  <div id="modal-checkout" class="fixed inset-0 z-50 bg-black/60 hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeCheckoutModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 relative shadow-2xl ae-modal-card ae-padded">
+      <div class="ae-close-row"><button type="button" onclick="closeCheckoutModal()" aria-label="Close" class="ae-close-btn"><i class="fa-solid fa-xmark text-lg"></i></button></div>
 
       <form id="checkout-form" onsubmit="processPayment(event)" class="space-y-3">
-        <h3 class="text-lg font-bold text-stone-900 border-b pb-2" data-i18n="shippingCheckoutTitle">Shipping & Checkout</h3>
+        <h3 class="text-lg font-bold text-stone-900 border-b pb-2 ae-modal-title" data-i18n="shippingCheckoutTitle">Shipping & Checkout</h3>
+
+        <!-- 商品摘要：由 js/app.js 的 renderCheckoutItemsSummary() 填充 -->
+        <div id="checkout-items-summary"></div>
 
         <div class="grid grid-cols-2 gap-3">
-          <input type="text" id="cust-first-name" placeholder="First Name *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderFirstName">
-          <input type="text" id="cust-last-name" placeholder="Last Name *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderLastName">
+          <div><label class="ae-label" for="cust-first-name" data-i18n="labelFirstName">First Name *</label><input type="text" id="cust-first-name" placeholder="First Name *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderFirstName"></div>
+          <div><label class="ae-label" for="cust-last-name" data-i18n="labelLastName">Last Name *</label><input type="text" id="cust-last-name" placeholder="Last Name *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderLastName"></div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input type="email" id="cust-email" placeholder="Email Address *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderEmail">
-          <input type="tel" id="cust-phone" placeholder="Phone (10 digits) *" pattern="[0-9]{10}" maxlength="10" title="Please enter a valid 10-digit phone number (digits only)" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderPhone">
+          <div><label class="ae-label" for="cust-email" data-i18n="labelEmail">Email Address *</label><input type="email" id="cust-email" placeholder="Email Address *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderEmail"></div>
+          <div><label class="ae-label" for="cust-phone" data-i18n="labelPhone">Phone (10 digits) *</label><input type="tel" id="cust-phone" placeholder="Phone (10 digits) *" pattern="[0-9]{10}" maxlength="10" title="Please enter a valid 10-digit phone number (digits only)" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderPhone"></div>
         </div>
 
-        <input type="text" id="cust-address" placeholder="Street Address (e.g., 123 Main St) *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderAddress">
-        <input type="text" id="cust-address2" placeholder="Apt / Suite / Unit (optional)" class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderAddress2">
+        <div><label class="ae-label" for="cust-address" data-i18n="labelAddress">Street Address *</label><input type="text" id="cust-address" placeholder="Street Address (e.g., 123 Main St) *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderAddress"></div>
+        <div><label class="ae-label" for="cust-address2" data-i18n="labelAddress2">Apt / Suite / Unit (optional)</label><input type="text" id="cust-address2" placeholder="Apt / Suite / Unit (optional)" class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderAddress2"></div>
         <!-- 地址校验提示：顾客地址栏漏填门牌号（比如只写了街名）时显示在这里，不让他们
              直接走到付款那一步才发现——门牌号缺失是导致 Shippo 后续无法生成运单最常见的原因。 -->
         <p id="address-house-number-warning" class="hidden text-[11px] text-red-600 -mt-1.5" data-i18n="addressHouseNumberWarning">Please include a house/building number (e.g., "123 Main St"), not just the street name.</p>
 
-        <div class="grid grid-cols-3 gap-2">
-          <input type="text" id="cust-city" placeholder="City *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderCity">
-
+        <div class="ae-csz">
+          <div><label class="ae-label" for="cust-city" data-i18n="labelCity">City *</label><input type="text" id="cust-city" placeholder="City *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderCity"></div>
+          <div><label class="ae-label" for="cust-state" data-i18n="labelState">State *</label>
           <select id="cust-state" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50">
             <option value="" data-i18n="selectState">Select State *</option>
-            <option value="AL">Alabama (AL)</option>
-            <option value="AK">Alaska (AK)</option>
-            <option value="AZ">Arizona (AZ)</option>
-            <option value="AR">Arkansas (AR)</option>
-            <option value="CA">California (CA)</option>
-            <option value="CO">Colorado (CO)</option>
-            <option value="CT">Connecticut (CT)</option>
-            <option value="DE">Delaware (DE)</option>
-            <option value="FL">Florida (FL)</option>
-            <option value="GA">Georgia (GA)</option>
-            <option value="HI">Hawaii (HI)</option>
-            <option value="ID">Idaho (ID)</option>
-            <option value="IL">Illinois (IL)</option>
-            <option value="IN">Indiana (IN)</option>
-            <option value="IA">Iowa (IA)</option>
-            <option value="KS">Kansas (KS)</option>
-            <option value="KY">Kentucky (KY)</option>
-            <option value="LA">Louisiana (LA)</option>
-            <option value="ME">Maine (ME)</option>
-            <option value="MD">Maryland (MD)</option>
-            <option value="MA">Massachusetts (MA)</option>
-            <option value="MI">Michigan (MI)</option>
-            <option value="MN">Minnesota (MN)</option>
-            <option value="MS">Mississippi (MS)</option>
-            <option value="MO">Missouri (MO)</option>
-            <option value="MT">Montana (MT)</option>
-            <option value="NE">Nebraska (NE)</option>
-            <option value="NV">Nevada (NV)</option>
-            <option value="NH">New Hampshire (NH)</option>
-            <option value="NJ">New Jersey (NJ)</option>
-            <option value="NM">New Mexico (NM)</option>
-            <option value="NY">New York (NY)</option>
-            <option value="NC">North Carolina (NC)</option>
-            <option value="ND">North Dakota (ND)</option>
-            <option value="OH">Ohio (OH)</option>
-            <option value="OK">Oklahoma (OK)</option>
-            <option value="OR">Oregon (OR)</option>
-            <option value="PA">Pennsylvania (PA)</option>
-            <option value="RI">Rhode Island (RI)</option>
-            <option value="SC">South Carolina (SC)</option>
-            <option value="SD">South Dakota (SD)</option>
-            <option value="TN">Tennessee (TN)</option>
-            <option value="TX">Texas (TX)</option>
-            <option value="UT">Utah (UT)</option>
-            <option value="VT">Vermont (VT)</option>
-            <option value="VA">Virginia (VA)</option>
-            <option value="WA">Washington (WA)</option>
-            <option value="WV">West Virginia (WV)</option>
-            <option value="WI">Wisconsin (WI)</option>
-            <option value="WY">Wyoming (WY)</option>
-          </select>
-
-          <input type="text" id="cust-zip" placeholder="Zip (5 digits) *" pattern="[0-9]{5}" maxlength="5" title="Please enter a valid 5-digit US Zip Code" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderZip">
+            <option value="AL">AL – Alabama</option>
+            <option value="AK">AK – Alaska</option>
+            <option value="AZ">AZ – Arizona</option>
+            <option value="AR">AR – Arkansas</option>
+            <option value="CA">CA – California</option>
+            <option value="CO">CO – Colorado</option>
+            <option value="CT">CT – Connecticut</option>
+            <option value="DE">DE – Delaware</option>
+            <option value="FL">FL – Florida</option>
+            <option value="GA">GA – Georgia</option>
+            <option value="HI">HI – Hawaii</option>
+            <option value="ID">ID – Idaho</option>
+            <option value="IL">IL – Illinois</option>
+            <option value="IN">IN – Indiana</option>
+            <option value="IA">IA – Iowa</option>
+            <option value="KS">KS – Kansas</option>
+            <option value="KY">KY – Kentucky</option>
+            <option value="LA">LA – Louisiana</option>
+            <option value="ME">ME – Maine</option>
+            <option value="MD">MD – Maryland</option>
+            <option value="MA">MA – Massachusetts</option>
+            <option value="MI">MI – Michigan</option>
+            <option value="MN">MN – Minnesota</option>
+            <option value="MS">MS – Mississippi</option>
+            <option value="MO">MO – Missouri</option>
+            <option value="MT">MT – Montana</option>
+            <option value="NE">NE – Nebraska</option>
+            <option value="NV">NV – Nevada</option>
+            <option value="NH">NH – New Hampshire</option>
+            <option value="NJ">NJ – New Jersey</option>
+            <option value="NM">NM – New Mexico</option>
+            <option value="NY">NY – New York</option>
+            <option value="NC">NC – North Carolina</option>
+            <option value="ND">ND – North Dakota</option>
+            <option value="OH">OH – Ohio</option>
+            <option value="OK">OK – Oklahoma</option>
+            <option value="OR">OR – Oregon</option>
+            <option value="PA">PA – Pennsylvania</option>
+            <option value="RI">RI – Rhode Island</option>
+            <option value="SC">SC – South Carolina</option>
+            <option value="SD">SD – South Dakota</option>
+            <option value="TN">TN – Tennessee</option>
+            <option value="TX">TX – Texas</option>
+            <option value="UT">UT – Utah</option>
+            <option value="VT">VT – Vermont</option>
+            <option value="VA">VA – Virginia</option>
+            <option value="WA">WA – Washington</option>
+            <option value="WV">WV – West Virginia</option>
+            <option value="WI">WI – Wisconsin</option>
+            <option value="WY">WY – Wyoming</option>
+          </select></div>
+          <div><label class="ae-label" for="cust-zip" data-i18n="labelZip">ZIP Code *</label><input type="text" id="cust-zip" placeholder="Zip (5 digits) *" pattern="[0-9]{5}" maxlength="5" title="Please enter a valid 5-digit US Zip Code" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderZip"></div>
         </div>
-        <input type="text" value="United States (US)" disabled class="border bg-stone-100 p-2.5 rounded-xl text-sm w-full text-stone-500 font-medium">
+        <div><label class="ae-label" data-i18n="labelCountry">Country</label>
+        <input type="text" value="United States (US)" disabled class="border bg-stone-100 p-2.5 rounded-xl text-sm w-full text-stone-500 font-medium"></div>
 
         <!-- 运费计算区：地址四项（街道/城市/州/邮编）填完整后自动向 Shippo 实时询价，不用再点按钮；
              按钮保留做手动重新查询用（比如改地址后想马上刷新，不想等防抖延迟）。
@@ -426,11 +506,9 @@
 
   <!-- 配送与退货政策弹窗：内容由 js/app.js 的 getPolicySections() 生成（中英文） -->
   <div id="modal-policy" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-4" style="z-index:60" onclick="if(event.target===this) closePolicyModal()">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 relative shadow-2xl max-h-[90vh] overflow-y-auto">
-      <button onclick="closePolicyModal()" class="absolute top-4 right-4 text-stone-400 hover:text-stone-800">
-        <i class="fa-solid fa-xmark text-lg"></i>
-      </button>
-      <h3 id="policy-title" class="text-lg font-bold text-stone-900 border-b pb-2">Shipping & Returns Policy</h3>
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 relative shadow-2xl ae-modal-card ae-padded">
+      <div class="ae-close-row"><button type="button" onclick="closePolicyModal()" aria-label="Close" class="ae-close-btn"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+      <h3 id="policy-title" class="text-lg font-bold text-stone-900 border-b pb-2 ae-modal-title">Shipping & Returns Policy</h3>
       <div id="policy-body" class="space-y-4 text-xs text-stone-600"></div>
     </div>
   </div>

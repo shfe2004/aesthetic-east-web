@@ -63,7 +63,7 @@ const NAIL_SIZE_FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 // 现在把两份字典合并成这一份，index.html 里重复的那段内联脚本已经删除。
 const i18n = {
   en: {
-    topBanner: "✨ Free US Shipping on Nails & Merch over $50 | Furniture Freight Quoted Individually",
+    topBanner: "✨ Free US Shipping on Nails & Merch over $50",
     adminBtn: "Admin",
     heroTag: "Curated Asian Aesthetics",
     heroTitle: "Handcrafted Press-Ons & Chinese Furniture",
@@ -96,6 +96,7 @@ const i18n = {
     addressValidationBlockedAlert: "We couldn't verify your shipping address. Please check the box confirming it's correct, or fix the address above, before placing your order.",
     placeholderCity: "City *",
     selectState: "Select State *",
+    selectStateShort: "Select",
     placeholderZip: "Zip (5 digits) *",
     taxLabel: "Est. Tax (8%):",
     totalLabel: "Total:",
@@ -105,6 +106,25 @@ const i18n = {
     successDesc: "Order confirmation has been generated for",
     continueShoppingBtn: "Continue Shopping",
     receiptTitle: "Order Summary",
+    labelFirstName: "First Name *",
+    labelLastName: "Last Name *",
+    labelEmail: "Email Address *",
+    labelPhone: "Phone (10 digits) *",
+    labelAddress: "Street Address *",
+    labelAddress2: "Apt / Suite / Unit (optional)",
+    labelCity: "City *",
+    labelState: "State *",
+    labelZip: "ZIP Code *",
+    labelCountry: "Country",
+    checkoutItemsTitle: "Your items",
+    soldOutLegend: "Crossed-out options are sold out.",
+    removeItem: "Remove",
+    cartFreeShipRemaining: "Add ${amt} more to get free US shipping (nails & merch).",
+    cartFreeShipReached: "You qualify for free US shipping!",
+    totalBeforeShipping: "Total before shipping:",
+    shippingPendingShort: "Calculated after address",
+    nailsVideoLabel: "How it's made",
+    closeLabel: "Close",
     receiptOrderId: "Order ID",
     receiptSaveHint: "Please keep your Order ID. You will need it for any question, cancellation or return.",
     receiptItems: "Items",
@@ -127,9 +147,10 @@ const i18n = {
     policyFooterLink: "Shipping & Returns Policy",
     policyCartNote: "Custom-made and personalized items are final sale once shipped (defects excepted).",
     policyCheckoutNote: "By placing your order you agree to our",
-    nailsPolicyNote: "Press-on nails are made to order and are not returnable once shipped, except for defects or errors.",
-    policyNote_merch: "Personalized / custom items are final sale once shipped, except for defects or errors.",
-    policyNote_furniture: "Each piece is one of a kind and final sale once shipped, except if damaged or materially not as described.",
+    nailsPolicyNote: "Made to order. Final sale once shipped, except defects.",
+    policyLinkShort: "Return policy",
+    policyNote_merch: "Personalized items are final sale once shipped, except defects.",
+    policyNote_furniture: "One of a kind. Final sale once shipped, except damage or not as described.",
     footerSub: "Mobile-First Dynamic E-Commerce Storefront",
     sizeGuide: "Size Guide",
     calcShippingBtn: "Recalculate Shipping",
@@ -160,7 +181,7 @@ const i18n = {
     tieredPricingFromLabel: "from"
   },
   zh: {
-    topBanner: "✨ 穿戴甲与周边满$50免美国境内运费 | 家具运费单独报价",
+    topBanner: "✨ 穿戴甲与周边满$50免美国境内运费",
     adminBtn: "管理后台",
     heroTag: "精选东方美学",
     heroTitle: "手工穿戴甲与东方家具",
@@ -193,6 +214,7 @@ const i18n = {
     addressValidationBlockedAlert: "系统无法核实这个收货地址。请勾选确认地址无误，或修改上面的地址后再下单。",
     placeholderCity: "城市 (City) *",
     selectState: "选择州 (State) *",
+    selectStateShort: "请选择",
     placeholderZip: "邮编 (5位数字) *",
     taxLabel: "预估税费 (8%):",
     totalLabel: "总计:",
@@ -202,6 +224,25 @@ const i18n = {
     successDesc: "订单确认信已成功生成，收件人：",
     continueShoppingBtn: "继续购物",
     receiptTitle: "订单清单",
+    labelFirstName: "名 *",
+    labelLastName: "姓 *",
+    labelEmail: "邮箱 *",
+    labelPhone: "手机号（10 位数字）*",
+    labelAddress: "街道地址 *",
+    labelAddress2: "公寓 / 单元号（选填）",
+    labelCity: "城市 *",
+    labelState: "州 *",
+    labelZip: "邮编 *",
+    labelCountry: "国家",
+    checkoutItemsTitle: "您的商品",
+    soldOutLegend: "带删除线的选项已售罄。",
+    removeItem: "移除",
+    cartFreeShipRemaining: "再买 ${amt} 即可享受美国境内免运费（穿戴甲与周边）。",
+    cartFreeShipReached: "已满足美国境内免运费条件！",
+    totalBeforeShipping: "合计（不含运费）：",
+    shippingPendingShort: "填完地址后计算",
+    nailsVideoLabel: "制作过程",
+    closeLabel: "关闭",
     receiptOrderId: "订单号",
     receiptSaveHint: "请保存好订单号，咨询、取消订单或退货时都需要提供。",
     receiptItems: "商品",
@@ -224,9 +265,10 @@ const i18n = {
     policyFooterLink: "配送与退货政策",
     policyCartNote: "定制与个性化商品发货后不接受退货（存在质量问题除外）。",
     policyCheckoutNote: "提交订单即表示您同意我们的",
-    nailsPolicyNote: "穿戴甲为接单后制作，发货后不接受退换（质量问题或我方发错除外）。",
-    policyNote_merch: "个性化/定制商品发货后不接受退货（质量问题或我方发错除外）。",
-    policyNote_furniture: "每件均为独一无二的单品，发货后不接受退货（运输损坏或与描述严重不符除外）。",
+    nailsPolicyNote: "接单后制作，发货后不接受退换（质量问题除外）。",
+    policyLinkShort: "退货政策",
+    policyNote_merch: "个性化商品发货后不接受退货（质量问题除外）。",
+    policyNote_furniture: "每件独一无二，发货后不接受退货（运输损坏或与描述不符除外）。",
     footerSub: "移动优先的高性能动态电商前台",
     sizeGuide: "尺寸指南",
     calcShippingBtn: "重新计算运费",
@@ -835,15 +877,23 @@ function injectClarityScript(projectId) {
   }
 }
 
+// 默认选中"第一个有货的甲型 + 这个甲型下第一个有货的尺寸"，而不是不管有没有货都选列表里的
+// 第一项——否则第一项恰好售罄时，整张卡会显示 Sold Out，顾客得先点一下别的尺码才能加购。
+// 只有所有甲型/尺寸全部售罄时才会退回到第一项（此时整卡显示 Sold Out 是对的）。
+function pickDefaultSelection(item) {
+  const shapes = Array.isArray(item.shapes) ? item.shapes : [];
+  const sizes = Array.isArray(item.sizes) ? item.sizes : [];
+  let shape = shapes.find(s => isShapeInStock(item, s));
+  if (shape === undefined) shape = shapes[0] || '';
+  let size = sizes.find(sz => isSizeInStock(item, shape, sz));
+  if (size === undefined) size = sizes[0] || '';
+  return { shape: shape, size: size };
+}
+
 function initSelections() {
   if (!window.productsData || !window.productsData.nails) return;
   window.productsData.nails.forEach(item => {
-    const shapes = Array.isArray(item.shapes) ? item.shapes : [];
-    const sizes = Array.isArray(item.sizes) ? item.sizes : [];
-    activeSelections[item.id] = {
-      shape: shapes[0] || '',
-      size: sizes[0] || ''
-    };
+    activeSelections[item.id] = pickDefaultSelection(item);
   });
 }
 
@@ -881,6 +931,7 @@ function renderPage() {
   renderCategorySections();
   updateCartUI();
   if (lastReceipt) renderOrderReceipt();
+  syncStatePlaceholder();
   // 结算弹窗如果正好开着（比如顾客在结算页中途切换了语言），这条提示也要跟着换语言；
   // updateCartUI() 只会刷新购物车抽屉那一份，结算弹窗这份要单独再刷新一次
   renderShipPromiseNote('checkout-ship-promise-note');
@@ -932,7 +983,7 @@ function renderCategorySections() {
             <div>
               <h2 class="text-xl font-bold text-stone-900 font-serif">${titleText}</h2>
               ${subtitleText ? `<p class="text-xs text-stone-400 mt-0.5">${subtitleText}</p>` : ''}
-              ${(i18n[currentLang] && i18n[currentLang]['policyNote_' + cat.id]) ? `<p class="text-[11px] text-amber-800 mt-1">${i18n[currentLang]['policyNote_' + cat.id]} <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold">${i18n[currentLang].policyLinkLabel}</a></p>` : ''}
+              ${(i18n[currentLang] && i18n[currentLang]['policyNote_' + cat.id]) ? `<p class="text-[11px] text-amber-800 mt-1">${i18n[currentLang]['policyNote_' + cat.id]} <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold">${i18n[currentLang].policyLinkShort || i18n[currentLang].policyLinkLabel}</a></p>` : ''}
             </div>
           </div>
           ${chipsHtml}
@@ -1016,8 +1067,8 @@ function renderSimpleCategory(cat) {
     return `
       <div id="product-card-${item.id}" data-category="${cat.id}" class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden border border-stone-100 flex flex-col justify-between h-full">
         <div>
-          <div class="relative bg-white ${aspectClass} overflow-hidden group cursor-pointer" onclick="openZoomModal('${mainImg}')">
-            <img src="${mainImg}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105">
+          <div class="relative bg-white ${aspectClass} overflow-hidden group cursor-pointer ae-imgbox" onclick="openZoomModal('${mainImg}')">
+            <img src="${mainImg}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105 ae-img">
             <span class="absolute top-3 left-3 ${item.tagClass || tagDefaultClass} text-xs font-semibold px-3 py-1 rounded-full shadow-sm">
               ${item.tagKey || 'New'}
             </span>
@@ -1040,10 +1091,10 @@ function renderSimpleCategory(cat) {
         <div class="p-5 pt-0 flex items-center justify-between mt-auto border-t border-stone-50 pt-3">
           ${buildPriceDisplayHtml(item)}
           ${item.stockQuantity > 0 ? `
-          <button onclick="addSimpleToCart('${cat.id}', '${item.id}')" class="bg-stone-900 hover:bg-stone-800 active:scale-95 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm">
+          <button onclick="addSimpleToCart('${cat.id}', '${item.id}')" class="bg-stone-900 hover:bg-stone-800 active:scale-95 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm ae-btn44 ae-add-full">
             + Add
           </button>` : `
-          <button disabled class="bg-stone-200 text-stone-400 cursor-not-allowed text-xs font-bold px-5 py-2.5 rounded-xl">
+          <button disabled class="bg-stone-200 text-stone-400 cursor-not-allowed text-xs font-bold px-5 py-2.5 rounded-xl ae-btn44 ae-add-full">
             ${(i18n[currentLang] && i18n[currentLang].soldOutBtn) ? i18n[currentLang].soldOutBtn : 'Sold Out'}
           </button>`}
         </div>
@@ -1059,16 +1110,24 @@ function renderNails() {
   // 原因同 renderSimpleCategory() 里一样：卡片 DOM 马上要被整体重新生成了，先结算停留时长
   pauseAllDwellTimers();
   container.innerHTML = window.productsData.nails.map(item => {
+    // 当前选中的组合如果因为库存变化（别人刚买走、刷新数据后）已经没货，自动换成第一个有货的组合
+    {
+      const sel0 = activeSelections[item.id];
+      if (!sel0 || !isShapeInStock(item, sel0.shape) || !isSizeInStock(item, sel0.shape, sel0.size)) {
+        activeSelections[item.id] = pickDefaultSelection(item);
+      }
+    }
     const currentShape = activeSelections[item.id]?.shape || '';
     const currentSize = activeSelections[item.id]?.size || '';
     const shapes = Array.isArray(item.shapes) ? item.shapes : [];
     const sizes = Array.isArray(item.sizes) ? item.sizes : [];
+    const anySoldOutOption = shapes.some(s => !isShapeInStock(item, s)) || sizes.some(sz => !isSizeInStock(item, currentShape, sz));
     const mainImg = (item.images && item.images.length > 0) ? item.images[0] : (item.spinImage || 'https://via.placeholder.com/400');
     return `
       <div id="product-card-${item.id}" data-category="nails" class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden border border-stone-100 flex flex-col justify-between h-full">
         <div>
-          <div class="relative bg-white aspect-square overflow-hidden group cursor-pointer" onclick="openZoomModal('${mainImg}')">
-            <img id="main-img-${item.id}" src="${mainImg}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105">
+          <div class="relative bg-white aspect-square overflow-hidden group cursor-pointer ae-imgbox" onclick="openZoomModal('${mainImg}')">
+            <img id="main-img-${item.id}" src="${mainImg}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105 ae-img">
             <span class="absolute top-3 left-3 ${item.tagClass || 'bg-stone-900 text-white'} text-xs font-semibold px-3 py-1 rounded-full shadow-sm">
               ${item.tagKey || 'New'}
             </span>
@@ -1080,7 +1139,7 @@ function renderNails() {
                  标定"那个标定工具还在，数据也都留着，等把手机端的弹窗尺寸问题修好之后随时可以
                  把这个按钮加回来，不用重新标定。 -->
           </div>
-          <div class="flex gap-2 p-3 bg-stone-50/50 border-b border-stone-100 overflow-x-auto">
+          <div class="flex gap-2 p-3 bg-stone-50/50 border-b border-stone-100 overflow-x-auto ae-thumbs">
             ${(item.images && item.images.length > 0 ? item.images : [mainImg]).map(img => `
               <button onclick="switchImage('${item.id}', '${img}')" class="w-12 h-12 rounded-lg border-2 border-transparent hover:border-amber-600 overflow-hidden transition-all flex-shrink-0 focus:border-amber-600">
                 <img src="${img}" class="w-full h-full object-cover">
@@ -1088,14 +1147,18 @@ function renderNails() {
             `).join('')}
           </div>
           <div class="p-5 space-y-4">
-            <div>
-              <h3 class="text-base font-bold text-stone-900 line-clamp-1">${item.title}</h3>
-              <p class="text-xs text-stone-500 mt-0.5 line-clamp-1">${item.subtitle || ''}</p>
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h3 class="text-base font-bold text-stone-900 line-clamp-1">${item.title}</h3>
+                <p class="text-xs text-stone-500 mt-0.5 line-clamp-1">${item.subtitle || ''}</p>
+              </div>
+              <!-- 手机上价格放到标题右边，一进卡片就能看到价格；下面的价格行在手机上隐藏，只留一个整行宽的 + Add -->
+              <div class="ae-price-top flex-shrink-0" style="text-align:right">${buildPriceDisplayHtml(item)}</div>
             </div>
             ${shapes.length > 0 ? `
               <div class="space-y-1.5">
                 <span class="text-xs font-semibold text-stone-400 uppercase tracking-wider block">Shape:</span>
-                <div class="flex flex-wrap gap-1.5">
+                <div class="ae-chips">
                   ${shapes.map(s => {
                     const inStock = isShapeInStock(item, s);
                     const isCurrent = currentShape === s;
@@ -1103,7 +1166,7 @@ function renderNails() {
                       ? 'bg-stone-900 text-white shadow-sm'
                       : (inStock ? 'bg-stone-100 text-stone-600 hover:bg-stone-200' : 'bg-stone-50 text-stone-300 line-through cursor-not-allowed');
                     return `
-                    <button ${inStock ? `onclick="selectOption('${item.id}', 'shape', '${s}')"` : 'disabled'} ${inStock ? '' : 'title="Sold out"'} class="px-3 py-1 rounded-lg text-xs font-medium transition-all ${cls}">
+                    <button ${inStock ? `onclick="selectOption('${item.id}', 'shape', '${s}')"` : 'disabled'} ${inStock ? '' : 'title="Sold out"'} class="ae-chip rounded-lg text-xs font-medium transition-all ${cls}">
                       ${s}
                     </button>
                   `;}).join('')}
@@ -1114,9 +1177,9 @@ function renderNails() {
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-semibold text-stone-400 uppercase tracking-wider">Size:</span>
-                  <button onclick="openSizeModal('${item.id}')" class="text-xs text-amber-800 underline hover:text-amber-900">Size Guide</button>
+                  <button onclick="openSizeModal('${item.id}')" class="text-xs text-amber-800 underline hover:text-amber-900 ae-tap">Size Guide</button>
                 </div>
-                <div class="flex flex-wrap gap-1.5">
+                <div class="ae-chips">
                   ${sizes.map(sz => {
                     const inStock = isSizeInStock(item, currentShape, sz);
                     const isCurrent = currentSize === sz;
@@ -1124,22 +1187,23 @@ function renderNails() {
                       ? 'bg-stone-900 text-white shadow-sm'
                       : (inStock ? 'bg-stone-100 text-stone-600 hover:bg-stone-200' : 'bg-stone-50 text-stone-300 line-through cursor-not-allowed');
                     return `
-                    <button ${inStock ? `onclick="selectOption('${item.id}', 'size', '${sz}')"` : 'disabled'} ${inStock ? '' : 'title="Sold out"'} class="px-3 py-1 rounded-lg text-xs font-medium transition-all ${cls}">
+                    <button ${inStock ? `onclick="selectOption('${item.id}', 'size', '${sz}')"` : 'disabled'} ${inStock ? '' : 'title="Sold out"'} class="ae-chip rounded-lg text-xs font-medium transition-all ${cls}">
                       ${sz}
                     </button>
                   `;}).join('')}
                 </div>
+                ${anySoldOutOption ? `<p class="text-[11px] text-stone-400">${(i18n[currentLang] && i18n[currentLang].soldOutLegend) || 'Crossed-out options are sold out.'}</p>` : ''}
               </div>
             ` : ''}
           </div>
         </div>
         <div class="p-5 pt-0 flex items-center justify-between mt-auto border-t border-stone-50 pt-3">
-          ${buildPriceDisplayHtml(item)}
+          <div class="ae-price-foot">${buildPriceDisplayHtml(item)}</div>
           ${(isShapeInStock(item, currentShape) && isSizeInStock(item, currentShape, currentSize)) ? `
-          <button onclick="addNailToCart('${item.id}')" class="bg-stone-900 hover:bg-stone-800 active:scale-95 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm">
+          <button onclick="addNailToCart('${item.id}')" class="bg-stone-900 hover:bg-stone-800 active:scale-95 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm ae-btn44">
             + Add
           </button>` : `
-          <button disabled class="bg-stone-200 text-stone-400 cursor-not-allowed text-xs font-bold px-5 py-2.5 rounded-xl">
+          <button disabled class="bg-stone-200 text-stone-400 cursor-not-allowed text-xs font-bold px-5 py-2.5 rounded-xl ae-btn44">
             ${(i18n[currentLang] && i18n[currentLang].soldOutBtn) ? i18n[currentLang].soldOutBtn : 'Sold Out'}
           </button>`}
         </div>
@@ -1406,10 +1470,32 @@ function updateCartUI() {
   });
   const checkoutBtn = document.getElementById('proceed-checkout-btn');
   const warningBanner = document.getElementById('cart-stock-warning-banner');
+  const cartIsEmpty = cart.length === 0;
   if (checkoutBtn) {
-    checkoutBtn.disabled = anyInsufficient;
-    checkoutBtn.classList.toggle('opacity-50', anyInsufficient);
-    checkoutBtn.classList.toggle('cursor-not-allowed', anyInsufficient);
+    const blocked = anyInsufficient || cartIsEmpty;
+    checkoutBtn.disabled = blocked;
+    checkoutBtn.classList.toggle('opacity-50', blocked);
+    checkoutBtn.classList.toggle('cursor-not-allowed', blocked);
+  }
+  // 空购物车：底部的小计/结账按钮整块隐藏，只留"购物袋是空的"和一个继续购物按钮
+  const cartFooter = document.getElementById('cart-footer');
+  if (cartFooter) cartFooter.classList.toggle('hidden', cartIsEmpty);
+  // 离免邮门槛还差多少（只统计参与免邮的商品，家具不计入，跟结算时的判断是同一个口径）
+  const freeShipEl = document.getElementById('cart-free-ship-note');
+  if (freeShipEl) {
+    const th = siteFreeShippingThreshold;
+    const eligible = computeFreeShippingEligibleSubtotal(cart);
+    if (th !== null && th !== undefined && th > 0 && eligible > 0) {
+      const L0 = i18n[currentLang] || i18n.en;
+      const reached = eligible >= th;
+      const pct = Math.min(100, Math.round(eligible / th * 100));
+      const msg = reached ? L0.cartFreeShipReached : (L0.cartFreeShipRemaining || '').replace('${amt}', '$' + (th - eligible).toFixed(2));
+      freeShipEl.innerHTML = `<p class="text-[11px] ${reached ? 'text-emerald-700' : 'text-stone-600'}">${msg}</p>`
+        + `<div style="height:6px;background:#e7e5e4;border-radius:3px;margin-top:6px"><div style="width:${pct}%;height:6px;background:${reached ? '#047857' : '#92400e'};border-radius:3px"></div></div>`;
+      freeShipEl.classList.remove('hidden');
+    } else {
+      freeShipEl.classList.add('hidden');
+    }
   }
   if (warningBanner) {
     warningBanner.classList.toggle('hidden', !anyInsufficient);
@@ -1422,6 +1508,7 @@ function updateCartUI() {
       <div class="text-center py-16 text-stone-400 space-y-3">
         <i class="fa-solid fa-bag-shopping text-4xl"></i>
         <p class="text-sm font-medium" data-i18n="cartEmpty">${i18n[currentLang] ? i18n[currentLang].cartEmpty : 'Your cart is empty.'}</p>
+        <button onclick="closeCartDrawer()" class="ae-btn44 bg-stone-900 text-white text-xs font-bold px-5 rounded-xl">${(i18n[currentLang] && i18n[currentLang].continueShoppingBtn) || 'Continue Shopping'}</button>
       </div>
     `;
     return;
@@ -1451,21 +1538,29 @@ function updateCartUI() {
     const priceHtml = hasPriceAdjustment
       ? `<p class="text-xs mt-1"><span class="line-through text-stone-400 mr-1.5">$${item.price.toFixed(2)}</span><span class="font-extrabold text-amber-700">$${unitPrice.toFixed(2)}</span></p>`
       : `<p class="text-xs font-extrabold text-amber-700 mt-1">$${unitPrice.toFixed(2)}</p>`;
+    const L = i18n[currentLang] || i18n.en;
     return `
-    <div class="flex items-center gap-4 bg-stone-50 p-3.5 rounded-xl border ${status && status.sufficient === false ? 'border-red-300' : 'border-stone-100'}">
-      <img src="${item.image}" class="w-16 h-16 object-cover rounded-lg bg-white shadow-sm">
-      <div class="flex-1 min-w-0">
-        <h4 class="text-xs font-bold text-stone-900 truncate">${item.title}</h4>
-        ${item.shape ? `<p class="text-[11px] text-stone-500 mt-0.5">${item.shape} /${item.size}</p>` : ''}
-        ${priceHtml}
-        ${stockWarningHtml}
+    <div class="bg-stone-50 p-3.5 rounded-xl border ${status && status.sufficient === false ? 'border-red-300' : 'border-stone-100'}">
+      <div class="flex items-start gap-3">
+        <img src="${item.image}" class="w-16 h-16 object-cover rounded-lg bg-white shadow-sm flex-shrink-0">
+        <div class="flex-1 min-w-0">
+          <h4 class="text-xs font-bold text-stone-900">${item.title}</h4>
+          ${item.shape ? `<p class="text-[11px] text-stone-500 mt-0.5">${item.shape} /${item.size}</p>` : ''}
+          ${priceHtml}
+          ${stockWarningHtml}
+        </div>
       </div>
-      <div class="flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-stone-200">
-        <button onclick="changeQty('${item.cartItemId}', -1)" class="text-stone-500 hover:text-stone-900 font-bold px-1 text-xs">-</button>
-        <input type="number" min="1" step="1" value="${item.qty}"
-          onchange="setQty('${item.cartItemId}', this.value)"
-          class="w-9 text-xs font-bold text-center text-stone-800 border-0 focus:ring-0 focus:outline-none bg-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
-        <button onclick="changeQty('${item.cartItemId}', 1)" class="text-stone-500 hover:text-stone-900 font-bold px-1 text-xs">+</button>
+      <div class="flex items-center justify-between mt-2">
+        <button onclick="removeCartItem('${item.cartItemId}')" class="text-xs text-stone-500 underline ae-tap">
+          <i class="fa-solid fa-trash-can" style="margin-right:4px"></i>${L.removeItem || 'Remove'}
+        </button>
+        <div class="flex items-center bg-white rounded-lg border border-stone-200">
+          <button onclick="changeQty('${item.cartItemId}', -1)" class="ae-qty-btn text-stone-600 font-bold" aria-label="-">\u2212</button>
+          <input type="number" min="1" step="1" value="${item.qty}"
+            onchange="setQty('${item.cartItemId}', this.value)"
+            class="ae-qty-input font-bold text-center text-stone-800 border-0 focus:ring-0 focus:outline-none bg-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+          <button onclick="changeQty('${item.cartItemId}', 1)" class="ae-qty-btn text-stone-600 font-bold" aria-label="+">+</button>
+        </div>
       </div>
     </div>
   `;
@@ -1478,6 +1573,13 @@ function getMaxQtyForCartItem(item) {
   if (!item.category || item.category === 'nails') return Infinity;
   const productItem = window.productsData[item.category]?.find(p => p.id === item.productId);
   return productItem ? (productItem.stockQuantity || 0) : Infinity;
+}
+
+// 直接从购物车移除一件商品（不用把数量一路点减到 0）
+function removeCartItem(cartItemId) {
+  cart = cart.filter(c => c.cartItemId !== cartItemId);
+  updateCartUI();
+  scheduleCartStockCheck();
 }
 
 function changeQty(cartItemId, delta) {
@@ -1819,6 +1921,7 @@ function updateCheckoutTotalsUI() {
   const tax = subtotal * siteTaxRate;
   const shippingCost = selectedShippingRate ? selectedShippingRate.amount : 0;
   const total = subtotal + tax + shippingCost;
+  const L = i18n[currentLang] || i18n.en;
   document.getElementById('checkout-subtotal').innerText = `$${subtotal.toFixed(2)}`;
   document.getElementById('checkout-tax').innerText = `$${tax.toFixed(2)}`;
   // 税率标签跟着后台设置的百分比动态显示（而不是写死的 "8%"）
@@ -1828,12 +1931,43 @@ function updateCheckoutTotalsUI() {
     const isZh = currentLang === 'zh';
     taxLabelEl.innerText = isZh ? `预估税费 (${pct}%):` : `Est. Tax (${pct}%):`;
   }
+  // 运费还没算出来（地址没填完），或者是人工报价的家具订单：这时的"合计"不含运费，
+  // 标签必须明说"不含运费"，不能写成像最终总价一样的 "Total"
+  const shippingPending = !selectedShippingRate;
+  const shippingManual = !!(selectedShippingRate && selectedShippingRate.manual);
   const shippingEl = document.getElementById('checkout-shipping');
   if (shippingEl) {
-    shippingEl.innerText = selectedShippingRate ? `$${shippingCost.toFixed(2)}` : '--';
+    if (shippingPending) shippingEl.innerText = L.shippingPendingShort || '--';
+    else if (shippingManual) shippingEl.innerText = L.receiptShippingTbd || 'To be quoted';
+    else if (selectedShippingRate.freeShippingApplied) shippingEl.innerText = L.receiptShippingFree || 'Free';
+    else shippingEl.innerText = `$${shippingCost.toFixed(2)}`;
+  }
+  const totalLabelEl = document.querySelector('[data-i18n="totalLabel"]');
+  if (totalLabelEl) {
+    totalLabelEl.innerText = (shippingPending || shippingManual) ? (L.totalBeforeShipping || 'Total before shipping:') : (L.totalLabel || 'Total:');
   }
   document.getElementById('checkout-total').innerText = `$${total.toFixed(2)}`;
+  renderCheckoutItemsSummary();
   return { subtotal, tax, shippingCost, total };
+}
+
+// 结账页顶部的商品摘要：名称、规格、数量、单价（跟订单里记录的成交单价同一个口径）
+function renderCheckoutItemsSummary() {
+  const box = document.getElementById('checkout-items-summary');
+  if (!box) return;
+  const L = i18n[currentLang] || i18n.en;
+  if (!cart || cart.length === 0) { box.innerHTML = ''; return; }
+  const qtyByGroup = buildQtyByGroupMap(cart);
+  const qtyByProduct = buildQtyByProductMap(cart);
+  const rows = cart.map(item => {
+    const unit = getCartItemUnitPrice(item, qtyByGroup, qtyByProduct);
+    const variant = item.shape ? `<span class="text-stone-500"> · ${escapeHtml(item.shape)} / ${escapeHtml(item.size)}</span>` : '';
+    return `<div class="flex justify-between gap-3 py-1.5 border-b border-stone-100">`
+      + `<div class="min-w-0"><span class="font-semibold text-stone-800">${escapeHtml(item.title)}</span>${variant}`
+      + `<p class="text-[11px] text-stone-500">$${unit.toFixed(2)} \u00d7 ${item.qty}</p></div>`
+      + `<div class="font-semibold text-stone-800" style="white-space:nowrap">$${(unit * item.qty).toFixed(2)}</div></div>`;
+  }).join('');
+  box.innerHTML = `<p class="text-xs font-bold text-stone-900 mb-1">${escapeHtml(L.checkoutItemsTitle || 'Your items')}</p><div class="text-xs ae-sum-list">${rows}</div>`;
 }
 
 // 粗略判断地址栏是不是漏填了门牌号——真实街道地址几乎总是"数字 + 空格 + 街道名"
@@ -2083,6 +2217,20 @@ const POLICY_CFG = {
   refundDays: 7        // 收到退货（或取消订单）后几个工作日内退款
 };
 const SUPPORT_EMAIL = 'support@huahua-art.com';
+
+// 州下拉的占位文字：电脑端是完整的 "Select State *"（原样）；手机端上方有可见标签 "State *"，
+// 且下拉框只有一半宽，所以占位文字缩成 "Select"，避免在 360px 屏上被截断。
+function syncStatePlaceholder() {
+  const opt = document.querySelector('#cust-state option[value=""]');
+  if (!opt) return;
+  const L = i18n[currentLang] || i18n.en;
+  const narrow = window.matchMedia && window.matchMedia('(max-width: 639px)').matches;
+  opt.textContent = narrow ? (L.selectStateShort || 'Select') : L.selectState;
+}
+if (window.matchMedia) {
+  const _mq = window.matchMedia('(max-width: 639px)');
+  if (_mq.addEventListener) _mq.addEventListener('change', syncStatePlaceholder);
+}
 
 function escapeHtml(s) {
   return String(s === null || s === undefined ? '' : s)
@@ -2482,3 +2630,18 @@ function renderSizeModalContent(unit) {
     `;
   }).join('');
 }
+
+// 弹窗关闭方式统一：右上角固定的 X、点空白处、手机/电脑键盘 Esc 都能关（最上层的先关）
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  const order = [
+    ['modal-policy', closePolicyModal],
+    ['modal-size', function () { if (typeof closeSizeModal === 'function') closeSizeModal(); }],
+    ['modal-dimensions', function () { if (typeof closeDimensionsModal === 'function') closeDimensionsModal(); }],
+    ['modal-checkout', closeCheckoutModal]
+  ];
+  for (let i = 0; i < order.length; i++) {
+    const el = document.getElementById(order[i][0]);
+    if (el && !el.classList.contains('hidden')) { order[i][1](); break; }
+  }
+});
