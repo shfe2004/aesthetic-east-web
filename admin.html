@@ -809,6 +809,43 @@
         <h2 class="text-lg font-semibold text-gray-800"><span data-i18n="orderMgmtTitle">📋 订单管理</span> <span class="text-xs font-normal text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 ml-1" data-i18n="simulatedBadge">模拟结算，非真实收款</span></h2>
         <button onclick="loadAdminOrders()" class="text-xs text-amber-800 hover:text-amber-900 font-medium" data-i18n="refreshBtn">刷新</button>
       </div>
+      <!-- 各州销售统计：盯各州销售税"经济关联"门槛。数据来自 get_state_sales_stats()，门槛表可在面板里逐州编辑 -->
+      <details id="state-stats-panel" class="mb-4 border rounded-lg" style="background:#fafaf9">
+        <summary class="cursor-pointer px-4 py-3 flex flex-wrap items-center justify-between gap-2" style="list-style:none;user-select:none">
+          <span class="text-sm font-semibold text-gray-800" data-i18n="stateStatsTitle">🗺️ 各州销售统计（销售税门槛监控）</span>
+          <span id="state-stats-summary" class="text-xs text-gray-500"></span>
+        </summary>
+        <div class="px-4" style="padding-bottom:1rem">
+          <p class="text-xs text-gray-600 mb-3" style="line-height:1.6" data-i18n="stateStatsHint">按收货州累计真实订单。"已用"取「当年 / 上一日历年 / 滚动12个月」三者中最大的一个除以该州门槛，宁可早提醒。门槛数据是起步参考值，请逐州核对官方规则后点"编辑"并勾选"已核对"。</p>
+          <div class="flex flex-wrap items-center mb-3 text-xs text-gray-700" style="column-gap:1rem;row-gap:.5rem">
+            <label class="flex items-center gap-1.5"><input type="checkbox" id="state-stats-incl-ship" checked onchange="renderStateSalesStats()"> <span data-i18n="stateStatsInclShipping">含运费（更保守）</span></label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" id="state-stats-show-all" onchange="renderStateSalesStats()"> <span data-i18n="stateStatsShowAll">显示所有州</span></label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" id="state-stats-incl-test" onchange="loadStateSalesStats()"> <span data-i18n="stateStatsInclTest">包含模拟订单（仅测试用）</span></label>
+            <button type="button" onclick="loadStateSalesStats()" class="text-amber-800 hover:text-amber-900 font-medium" data-i18n="refreshBtn">刷新</button>
+            <button type="button" onclick="exportStateSalesCsv()" class="text-amber-800 hover:text-amber-900 font-medium" data-i18n="stateStatsExport">导出 CSV</button>
+          </div>
+          <div class="overflow-x-auto border rounded-lg bg-white">
+            <table class="w-full text-left border-collapse text-sm admin-responsive-table">
+              <thead>
+                <tr class="bg-gray-100 border-b text-gray-600">
+                  <th class="p-3" data-i18n="thState">州</th>
+                  <th class="p-3" data-i18n="thStateYtd">当年累计</th>
+                  <th class="p-3" data-i18n="thStatePrev">上一日历年</th>
+                  <th class="p-3" data-i18n="thStateR12">滚动12个月</th>
+                  <th class="p-3" data-i18n="thStateThreshold">门槛</th>
+                  <th class="p-3" data-i18n="thStateUsed">已用</th>
+                  <th class="p-3" data-i18n="thAction">操作</th>
+                </tr>
+              </thead>
+              <tbody id="state-stats-body">
+                <tr><td colspan="7" class="p-4 text-center text-gray-500" data-i18n="loadingText">加载中...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-gray-500 mt-2" style="line-height:1.6" data-i18n="stateStatsFootnote">本州（华盛顿）的销售不算"外州门槛"，显示在表里仅供参考。这个面板只是预警工具，是否需要登记以各州税务局官网和会计师意见为准。</p>
+        </div>
+      </details>
+
       <div class="overflow-x-auto border rounded-lg">
         <table class="w-full text-left border-collapse text-sm admin-responsive-table">
           <thead>
@@ -950,6 +987,55 @@
         <button type="submit" class="w-full bg-amber-800 text-white py-2.5 rounded-lg hover:bg-amber-900 font-medium transition text-sm" data-i18n="adminSaveBtn">
           保存
         </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 各州门槛编辑弹窗 -->
+  <div id="modal-state-threshold" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden" onclick="if(event.target===this)closeStateThresholdEditor()">
+    <div class="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-gray-100">
+        <h3 id="state-th-title" class="font-bold text-gray-800">—</h3>
+        <button type="button" onclick="closeStateThresholdEditor()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="state-th-form" class="p-5 space-y-3 max-h-[75vh] overflow-y-auto" onsubmit="saveStateThreshold(event)">
+        <input type="hidden" id="state-th-code">
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="state-th-has-tax" class="w-4 h-4 rounded border-gray-300">
+          <label for="state-th-has-tax" class="text-sm text-gray-700" data-i18n="stateThHasTax">这个州有销售税</label>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1" data-i18n="stateThAmount">金额门槛（美元，没有就留空）</label>
+          <input type="number" min="0" step="1" id="state-th-amount" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-800 focus:outline-none" style="font-size:16px">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1" data-i18n="stateThTxn">笔数门槛（没有就留空）</label>
+          <input type="number" min="0" step="1" id="state-th-txn" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-800 focus:outline-none" style="font-size:16px">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1" data-i18n="stateThRule">金额和笔数的关系</label>
+          <select id="state-th-rule" class="w-full border rounded-lg px-3 py-2 text-sm bg-white" style="font-size:16px">
+            <option value="" data-i18n="stateThRuleNone">不适用（只有一种门槛）</option>
+            <option value="or" data-i18n="stateThRuleOr">满足其一即可（金额 或 笔数）</option>
+            <option value="and" data-i18n="stateThRuleAnd">必须同时满足（金额 且 笔数）</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1" data-i18n="stateThPeriod">统计期间说明</label>
+          <input type="text" id="state-th-period" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-800 focus:outline-none" style="font-size:16px">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1" data-i18n="stateThNotes">备注（比如会计师的结论、登记期限）</label>
+          <textarea id="state-th-notes" rows="3" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-800 focus:outline-none" style="font-size:16px"></textarea>
+        </div>
+        <div class="flex items-start gap-2 pt-1">
+          <input type="checkbox" id="state-th-verified" class="w-4 h-4 rounded border-gray-300" style="margin-top:2px">
+          <label for="state-th-verified" class="text-sm text-gray-700" data-i18n="stateThVerified">我已对照该州税务局官网/会计师确认以上数据（保存时记下今天的日期）</label>
+        </div>
+        <p id="state-th-error" class="text-xs text-red-600 hidden"></p>
+        <button type="submit" class="w-full bg-amber-800 text-white py-2.5 rounded-lg hover:bg-amber-900 font-medium transition text-sm" data-i18n="adminSaveBtn">保存</button>
       </form>
     </div>
   </div>

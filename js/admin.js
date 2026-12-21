@@ -241,6 +241,44 @@ const ADMIN_I18N = {
     mainImageBadge: "Main",
     confirmDeleteProduct: 'Are you sure you want to delete product "{id}"?',
     noOrders: "No orders yet.",
+    stateStatsTitle: "🗺️ Sales by State (Sales-Tax Threshold Watch)",
+    stateStatsHint: "Real orders are totalled by ship-to state. \"Used\" = the largest of (this calendar year / last calendar year / rolling 12 months) divided by the state's threshold, so it warns early. Thresholds are starter reference values: check each state's official rules, then click Edit and tick Verified.",
+    stateStatsInclShipping: "Include shipping (more conservative)",
+    stateStatsShowAll: "Show all states",
+    stateStatsInclTest: "Include simulated orders (testing only)",
+    stateStatsExport: "Export CSV",
+    stateStatsFootnote: "Sales to your home state (Washington) are not an out-of-state threshold; shown for reference only. This panel is a warning tool only. Whether you must register depends on each state's tax authority and your accountant.",
+    stateStatsLoadFailed: "Failed to load. Please run sql/add_state_sales_stats.sql in the Supabase SQL Editor first.",
+    stateStatsNoData: "No orders yet.",
+    stateStatsAllClear: "✅ No state is at 50% of its threshold",
+    stateStatsWatch: "🟡 {n} state(s) over 50%",
+    stateStatsNear: "🔴 {n} state(s) over 80%",
+    stateStatsOver: "🚨 {n} state(s) at or over threshold",
+    thState: "State",
+    thStateYtd: "This year",
+    thStatePrev: "Last year",
+    thStateR12: "Rolling 12 mo.",
+    thStateThreshold: "Threshold",
+    thStateUsed: "Used",
+    stateHomeLabel: "Home state",
+    stateNoTaxLabel: "No sales tax",
+    stateNoThresholdLabel: "No threshold set",
+    stateUnverifiedLabel: "Unverified",
+    stateVerifiedLabel: "Verified {d}",
+    stateOrdersUnit: " orders",
+    stateEditBtn: "Edit",
+    stateThEditorTitle: "Edit threshold: ",
+    stateThHasTax: "This state has a sales tax",
+    stateThAmount: "Dollar threshold (blank if none)",
+    stateThTxn: "Transaction-count threshold (blank if none)",
+    stateThRule: "How amount and count combine",
+    stateThRuleNone: "Not applicable (only one kind)",
+    stateThRuleOr: "Either one is enough (amount OR count)",
+    stateThRuleAnd: "Both required (amount AND count)",
+    stateThPeriod: "Measurement period note",
+    stateThNotes: "Notes (e.g. accountant's conclusion, registration deadline)",
+    stateThVerified: "I checked this against the state's tax authority / my accountant (today's date will be saved)",
+    stateSaveFailed: "Save failed: ",
     viewDetailsBtn: "View Details",
     loadOrdersFailed: "Failed to load orders — please confirm you've run complete_missing_features.sql in Supabase.",
     orderDetailsModalTitlePrefix: "Order Details - ",
@@ -635,6 +673,44 @@ const ADMIN_I18N = {
     mainImageBadge: "主图",
     confirmDeleteProduct: '确定要删除商品 "{id}" 吗？',
     noOrders: "暂无订单。",
+    stateStatsTitle: "🗺️ 各州销售统计（销售税门槛监控）",
+    stateStatsHint: "按收货州累计真实订单。\"已用\"取「当年 / 上一日历年 / 滚动12个月」三者中最大的一个除以该州门槛，宁可早提醒。门槛数据是起步参考值，请逐州核对官方规则后点\"编辑\"并勾选\"已核对\"。",
+    stateStatsInclShipping: "含运费（更保守）",
+    stateStatsShowAll: "显示所有州",
+    stateStatsInclTest: "包含模拟订单（仅测试用）",
+    stateStatsExport: "导出 CSV",
+    stateStatsFootnote: "本州（华盛顿）的销售不算\"外州门槛\"，显示在表里仅供参考。这个面板只是预警工具，是否需要登记以各州税务局官网和会计师意见为准。",
+    stateStatsLoadFailed: "加载失败，请先在 Supabase 的 SQL Editor 里运行 sql/add_state_sales_stats.sql。",
+    stateStatsNoData: "暂无订单。",
+    stateStatsAllClear: "✅ 目前没有州达到门槛的 50%",
+    stateStatsWatch: "🟡 {n} 个州超过 50%",
+    stateStatsNear: "🔴 {n} 个州超过 80%",
+    stateStatsOver: "🚨 {n} 个州已达到或超过门槛",
+    thState: "州",
+    thStateYtd: "当年累计",
+    thStatePrev: "上一日历年",
+    thStateR12: "滚动12个月",
+    thStateThreshold: "门槛",
+    thStateUsed: "已用",
+    stateHomeLabel: "本州",
+    stateNoTaxLabel: "无销售税",
+    stateNoThresholdLabel: "未设置门槛",
+    stateUnverifiedLabel: "未核对",
+    stateVerifiedLabel: "已核对 {d}",
+    stateOrdersUnit: " 笔",
+    stateEditBtn: "编辑",
+    stateThEditorTitle: "编辑门槛：",
+    stateThHasTax: "这个州有销售税",
+    stateThAmount: "金额门槛（美元，没有就留空）",
+    stateThTxn: "笔数门槛（没有就留空）",
+    stateThRule: "金额和笔数的关系",
+    stateThRuleNone: "不适用（只有一种门槛）",
+    stateThRuleOr: "满足其一即可（金额 或 笔数）",
+    stateThRuleAnd: "必须同时满足（金额 且 笔数）",
+    stateThPeriod: "统计期间说明",
+    stateThNotes: "备注（比如会计师的结论、登记期限）",
+    stateThVerified: "我已对照该州税务局官网/会计师确认以上数据（保存时记下今天的日期）",
+    stateSaveFailed: "保存失败：",
     viewDetailsBtn: "查看明细",
     loadOrdersFailed: "加载订单失败，请确认已在 Supabase 里运行过 complete_missing_features.sql。",
     orderDetailsModalTitlePrefix: "订单明细 - ",
@@ -829,6 +905,7 @@ function toggleAdminLanguage() {
   if (isAdminAuthenticated) {
     loadAdminProducts().then(filterAdminProducts); // 重新拉取后按当前搜索框内容重新过滤一次，避免语言切换把筛选结果清空
     loadAdminOrders();
+    loadStateSalesStats();
     loadAdminActivityLog();
     loadVisitAndInterestStats(currentVisitRange);
     renderCategoryList(); // 分类管理表格是用 t() 现场拼的字符串，不是靠 data-i18n，要手动重渲染一次
@@ -947,6 +1024,7 @@ async function onAdminAuthenticated() {
   await loadMyAdminProfile();
   loadAdminProducts();
   loadAdminOrders();
+  loadStateSalesStats();
   loadSiteSettings();
   loadAdminActivityLog();
   loadVisitAndInterestStats(currentVisitRange);
@@ -4023,6 +4101,236 @@ async function loadAdminOrders() {
     console.error("加载订单失败:", err);
     tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-red-500">${t('loadOrdersFailed')}</td></tr>`;
   }
+}
+
+
+// --- 各州销售统计：盯各州销售税"经济关联（economic nexus）"门槛 ---
+// 数据来源：数据库函数 get_state_sales_stats()（按订单收货州汇总）+ state_nexus_thresholds 门槛表。
+// 见 sql/add_state_sales_stats.sql。"已用"取三个统计窗口里最大的一个，宁可早提醒。
+const HOME_STATE_CODE = 'WA';
+let stateSalesRows = [];
+let stateThresholdRows = {};
+
+async function loadStateSalesStats() {
+  const body = document.getElementById('state-stats-body');
+  if (!body) return;
+  const inclTest = !!document.getElementById('state-stats-incl-test')?.checked;
+  try {
+    const [statsRes, thRes] = await Promise.all([
+      supabaseClient.rpc('get_state_sales_stats', { p_include_test: inclTest }),
+      supabaseClient.from('state_nexus_thresholds').select('*')
+    ]);
+    if (statsRes.error) throw statsRes.error;
+    if (thRes.error) throw thRes.error;
+    stateSalesRows = statsRes.data || [];
+    stateThresholdRows = {};
+    (thRes.data || []).forEach(r => { stateThresholdRows[r.state_code] = r; });
+    renderStateSalesStats();
+  } catch (err) {
+    console.error('加载各州销售统计失败:', err);
+    body.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-red-500">${t('stateStatsLoadFailed')}</td></tr>`;
+  }
+}
+
+// 单个州的"已用比例"：金额和笔数各算一个比例；规则是"或"取大的，"且"取小的。
+function computeStateExposure(row, thr, inclShip) {
+  const num = v => Number(v) || 0;
+  const wins = {
+    ytd:  { amt: num(row.ytd_goods)  + (inclShip ? num(row.ytd_shipping)  : 0), n: num(row.ytd_orders) },
+    prev: { amt: num(row.prev_goods) + (inclShip ? num(row.prev_shipping) : 0), n: num(row.prev_orders) },
+    r12:  { amt: num(row.r12_goods)  + (inclShip ? num(row.r12_shipping)  : 0), n: num(row.r12_orders) }
+  };
+  const maxAmt = Math.max(wins.ytd.amt, wins.prev.amt, wins.r12.amt);
+  const maxN = Math.max(wins.ytd.n, wins.prev.n, wins.r12.n);
+  let pct = null;
+  if (thr && thr.has_sales_tax !== false) {
+    const pa = thr.amount_threshold ? maxAmt / Number(thr.amount_threshold) : null;
+    const pn = thr.txn_threshold ? maxN / Number(thr.txn_threshold) : null;
+    if (pa !== null && pn !== null) pct = thr.txn_rule === 'and' ? Math.min(pa, pn) : Math.max(pa, pn);
+    else pct = pa !== null ? pa : pn;
+  }
+  return { wins, maxAmt, maxN, pct };
+}
+
+function fmtUsd0(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+
+function stateLevel(pct) {
+  if (pct === null || pct === undefined) return 'none';
+  if (pct >= 1) return 'over';
+  if (pct >= 0.8) return 'near';
+  if (pct >= 0.5) return 'watch';
+  return 'ok';
+}
+
+function buildStateExposureList() {
+  const inclShip = !!document.getElementById('state-stats-incl-ship')?.checked;
+  const showAll = !!document.getElementById('state-stats-show-all')?.checked;
+  const byCode = {};
+  stateSalesRows.forEach(r => { byCode[String(r.state_code || '').toUpperCase()] = r; });
+  const codes = new Set(Object.keys(byCode));
+  if (showAll) Object.keys(stateThresholdRows).forEach(c => codes.add(c));
+  const empty = { ytd_goods: 0, ytd_shipping: 0, ytd_orders: 0, prev_goods: 0, prev_shipping: 0, prev_orders: 0, r12_goods: 0, r12_shipping: 0, r12_orders: 0 };
+  const list = [];
+  codes.forEach(code => {
+    const row = byCode[code] || empty;
+    const thr = stateThresholdRows[code] || null;
+    const ex = computeStateExposure(row, thr, inclShip);
+    list.push({ code, row, thr, ...ex, level: stateLevel(code === HOME_STATE_CODE ? null : ex.pct) });
+  });
+  list.sort((a, b) => {
+    const pa = (a.code === HOME_STATE_CODE || a.pct === null) ? -1 : a.pct;
+    const pb = (b.code === HOME_STATE_CODE || b.pct === null) ? -1 : b.pct;
+    return (pb - pa) || (b.maxAmt - a.maxAmt) || a.code.localeCompare(b.code);
+  });
+  return list;
+}
+
+function renderStateSalesStats() {
+  const body = document.getElementById('state-stats-body');
+  if (!body) return;
+  const list = buildStateExposureList();
+
+  // 顶部摘要（收起面板时也能一眼看到有没有预警）
+  const cnt = { over: 0, near: 0, watch: 0 };
+  list.forEach(s => { if (cnt[s.level] !== undefined) cnt[s.level]++; });
+  const summaryEl = document.getElementById('state-stats-summary');
+  if (summaryEl) {
+    let text = t('stateStatsAllClear'), color = '#16a34a';
+    if (cnt.over) { text = t('stateStatsOver').replace('{n}', cnt.over); color = '#dc2626'; }
+    else if (cnt.near) { text = t('stateStatsNear').replace('{n}', cnt.near); color = '#dc2626'; }
+    else if (cnt.watch) { text = t('stateStatsWatch').replace('{n}', cnt.watch); color = '#b45309'; }
+    summaryEl.textContent = text;
+    summaryEl.style.color = color;
+    summaryEl.style.fontWeight = '600';
+  }
+
+  if (list.length === 0) {
+    body.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-500">${t('stateStatsNoData')}</td></tr>`;
+    return;
+  }
+
+  const colors = { over: '#dc2626', near: '#ea580c', watch: '#d97706', ok: '#16a34a', none: '#9ca3af' };
+  const winCell = (w) => `${fmtUsd0(w.amt)}<br><span style="color:#9ca3af">${w.n}${t('stateOrdersUnit')}</span>`;
+
+  body.innerHTML = list.map(s => {
+    const isHome = s.code === HOME_STATE_CODE;
+    const thr = s.thr;
+    const name = thr ? thr.state_name : '';
+    let thrText;
+    if (!thr) thrText = `<span style="color:#9ca3af">${t('stateNoThresholdLabel')}</span>`;
+    else if (thr.has_sales_tax === false) thrText = `<span style="color:#9ca3af">${t('stateNoTaxLabel')}</span>`;
+    else {
+      const parts = [];
+      if (thr.amount_threshold) parts.push(fmtUsd0(Number(thr.amount_threshold)));
+      if (thr.txn_threshold) parts.push(`${thr.txn_threshold}${t('stateOrdersUnit')}`);
+      const joiner = thr.txn_rule === 'and' ? ' & ' : ' / ';
+      thrText = parts.join(joiner);
+    }
+    const verifiedHtml = thr
+      ? (thr.verified_on
+          ? `<br><span style="color:#16a34a;font-size:11px">${t('stateVerifiedLabel').replace('{d}', escapeHtmlAttr(thr.verified_on))}</span>`
+          : `<br><span style="color:#d97706;font-size:11px">${t('stateUnverifiedLabel')}</span>`)
+      : '';
+    let usedHtml;
+    if (isHome) usedHtml = `<span style="color:#6b7280">${t('stateHomeLabel')}</span>`;
+    else if (s.pct === null) usedHtml = '<span style="color:#9ca3af">—</span>';
+    else {
+      const p = s.pct;
+      const w = Math.min(100, Math.round(p * 100));
+      usedHtml = `<div style="min-width:90px"><div style="font-weight:700;color:${colors[s.level]}">${(p * 100).toFixed(1)}%</div>`
+        + `<div style="height:6px;background:#e5e7eb;border-radius:3px;margin-top:3px"><div style="height:6px;width:${w}%;background:${colors[s.level]};border-radius:3px"></div></div></div>`;
+    }
+    const rowBg = (s.level === 'over' || s.level === 'near') ? 'background:#fef2f2' : (s.level === 'watch' ? 'background:#fffbeb' : '');
+    return `
+      <tr class="border-b" style="${rowBg}">
+        <td class="p-3" data-label="${t('thState')}"><span style="font-weight:700">${escapeHtmlAttr(s.code)}</span> <span class="text-xs text-gray-500">${escapeHtmlAttr(name)}</span>${verifiedHtml}</td>
+        <td class="p-3 text-xs" data-label="${t('thStateYtd')}">${winCell(s.wins.ytd)}</td>
+        <td class="p-3 text-xs" data-label="${t('thStatePrev')}">${winCell(s.wins.prev)}</td>
+        <td class="p-3 text-xs" data-label="${t('thStateR12')}">${winCell(s.wins.r12)}</td>
+        <td class="p-3 text-xs" data-label="${t('thStateThreshold')}">${thrText}</td>
+        <td class="p-3 text-xs" data-label="${t('thStateUsed')}">${usedHtml}</td>
+        <td class="p-3" data-label="${t('thAction')}"><button type="button" onclick="openStateThresholdEditor('${escapeHtmlAttr(s.code)}')" class="text-amber-800 hover:text-amber-900 text-xs font-semibold">${t('stateEditBtn')}</button></td>
+      </tr>`;
+  }).join('');
+}
+
+function openStateThresholdEditor(code) {
+  const thr = stateThresholdRows[code] || { state_code: code, state_name: code, has_sales_tax: true };
+  document.getElementById('state-th-code').value = code;
+  document.getElementById('state-th-title').textContent = t('stateThEditorTitle') + code + (thr.state_name && thr.state_name !== code ? ' · ' + thr.state_name : '');
+  document.getElementById('state-th-has-tax').checked = thr.has_sales_tax !== false;
+  document.getElementById('state-th-amount').value = thr.amount_threshold !== null && thr.amount_threshold !== undefined ? thr.amount_threshold : '';
+  document.getElementById('state-th-txn').value = thr.txn_threshold !== null && thr.txn_threshold !== undefined ? thr.txn_threshold : '';
+  document.getElementById('state-th-rule').value = thr.txn_rule || '';
+  document.getElementById('state-th-period').value = thr.period_note || '';
+  document.getElementById('state-th-notes').value = thr.notes || '';
+  document.getElementById('state-th-verified').checked = !!thr.verified_on;
+  document.getElementById('state-th-error').classList.add('hidden');
+  document.getElementById('modal-state-threshold').classList.remove('hidden');
+}
+
+function closeStateThresholdEditor() {
+  document.getElementById('modal-state-threshold')?.classList.add('hidden');
+}
+
+async function saveStateThreshold(e) {
+  e.preventDefault();
+  const errEl = document.getElementById('state-th-error');
+  errEl.classList.add('hidden');
+  const code = document.getElementById('state-th-code').value;
+  const existing = stateThresholdRows[code] || {};
+  const numOrNull = (id) => { const v = document.getElementById(id).value.trim(); return v === '' ? null : Number(v); };
+  const verifiedChecked = document.getElementById('state-th-verified').checked;
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const payload = {
+    state_code: code,
+    state_name: existing.state_name || code,
+    has_sales_tax: document.getElementById('state-th-has-tax').checked,
+    amount_threshold: numOrNull('state-th-amount'),
+    txn_threshold: numOrNull('state-th-txn'),
+    txn_rule: document.getElementById('state-th-rule').value || null,
+    period_note: document.getElementById('state-th-period').value.trim() || null,
+    notes: document.getElementById('state-th-notes').value.trim() || null,
+    verified_on: verifiedChecked ? (existing.verified_on || todayStr) : null,
+    updated_at: new Date().toISOString()
+  };
+  try {
+    const { error } = await supabaseClient.from('state_nexus_thresholds').upsert(payload, { onConflict: 'state_code' });
+    if (error) throw error;
+    logAdminActivity('state_threshold_edit', `state: ${code}`);
+    closeStateThresholdEditor();
+    await loadStateSalesStats();
+  } catch (err) {
+    console.error('保存州门槛失败:', err);
+    errEl.textContent = t('stateSaveFailed') + (err.message || err);
+    errEl.classList.remove('hidden');
+  }
+}
+
+// 导出当前列表（会计师做申报/核对时用）。字段按"含运费"开关取值。
+function exportStateSalesCsv() {
+  const inclShip = !!document.getElementById('state-stats-incl-ship')?.checked;
+  const list = buildStateExposureList();
+  const header = ['state', 'name', 'ytd_amount', 'ytd_orders', 'prev_year_amount', 'prev_year_orders', 'rolling12_amount', 'rolling12_orders',
+    'amount_threshold', 'txn_threshold', 'txn_rule', 'used_pct', 'verified_on', 'includes_shipping'];
+  const q = v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"';
+  const lines = [header.join(',')];
+  list.forEach(s => {
+    const thr = s.thr || {};
+    lines.push([
+      s.code, thr.state_name || '',
+      s.wins.ytd.amt.toFixed(2), s.wins.ytd.n, s.wins.prev.amt.toFixed(2), s.wins.prev.n, s.wins.r12.amt.toFixed(2), s.wins.r12.n,
+      thr.amount_threshold ?? '', thr.txn_threshold ?? '', thr.txn_rule ?? '',
+      s.pct === null ? '' : (s.pct * 100).toFixed(1), thr.verified_on || '', inclShip ? 'yes' : 'no'
+    ].map(q).join(','));
+  });
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `state-sales-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
 }
 
 // 订单列表"运单"这一列：三种状态——
