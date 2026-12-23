@@ -809,6 +809,9 @@
         <h2 class="text-lg font-semibold text-gray-800"><span data-i18n="orderMgmtTitle">📋 订单管理</span> <span class="text-xs font-normal text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 ml-1" data-i18n="simulatedBadge">模拟结算，非真实收款</span></h2>
         <button onclick="loadAdminOrders()" class="text-xs text-amber-800 hover:text-amber-900 font-medium" data-i18n="refreshBtn">刷新</button>
       </div>
+      <label class="text-xs text-gray-600" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;cursor:pointer">
+        <input type="checkbox" id="show-unpaid-orders" onchange="loadAdminOrders()"> <span data-i18n="showUnpaidOrders">显示未付款 / 已过期订单</span>
+      </label>
       <!-- 各州销售统计：盯各州销售税"经济关联"门槛。数据来自 get_state_sales_stats()，门槛表可在面板里逐州编辑 -->
       <details id="state-stats-panel" class="mb-4 border rounded-lg" style="background:#fafaf9">
         <summary class="cursor-pointer px-4 py-3 flex flex-wrap items-center justify-between gap-2" style="list-style:none;user-select:none">

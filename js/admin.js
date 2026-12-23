@@ -116,7 +116,13 @@ const ADMIN_I18N = {
     sourceReferral: "Other Referral",
     sourceOther: "Other",
     orderMgmtTitle: "📋 Order Management",
-    simulatedBadge: "Test mode — no real payments",
+    simulatedBadge: "Stripe payments",
+    showUnpaidOrders: "Show unpaid / expired orders",
+    orderStatus_paid: "Paid", orderStatus_awaiting_payment: "Awaiting payment", orderStatus_expired: "Expired",
+    orderStatus_payment_failed: "Payment failed", orderStatus_cancelled: "Cancelled", orderStatus_refunded: "Refunded",
+    orderStatus_pending_test_payment: "Simulated (legacy)", orderStatus_shipped: "Shipped",
+    labelNeedsPaid: "Label available after payment is confirmed",
+    paymentReviewNoteLabel: "Needs review: ",
     refreshBtn: "Refresh",
     thOrderId: "Order ID",
     thCustomer: "Customer",
@@ -548,7 +554,13 @@ const ADMIN_I18N = {
     sourceReferral: "其它网站引荐",
     sourceOther: "其它",
     orderMgmtTitle: "📋 订单管理",
-    simulatedBadge: "模拟结算，非真实收款",
+    simulatedBadge: "Stripe 收款",
+    showUnpaidOrders: "显示未付款 / 已过期订单",
+    orderStatus_paid: "已付款", orderStatus_awaiting_payment: "等待付款", orderStatus_expired: "已过期",
+    orderStatus_payment_failed: "付款失败", orderStatus_cancelled: "已取消", orderStatus_refunded: "已退款",
+    orderStatus_pending_test_payment: "模拟订单（旧）", orderStatus_shipped: "已发货",
+    labelNeedsPaid: "确认收款后才能生成运单",
+    paymentReviewNoteLabel: "需人工核对：",
     refreshBtn: "刷新",
     thOrderId: "订单号",
     thCustomer: "客户",
@@ -4077,7 +4089,15 @@ async function loadAdminOrders() {
       return;
     }
 
-    tbody.innerHTML = orders.map(o => {
+    const unpaidStatuses = ['awaiting_payment', 'expired', 'payment_failed', 'cancelled'];
+    const showUnpaid = !!document.getElementById('show-unpaid-orders')?.checked;
+    const visibleOrders = showUnpaid ? orders : orders.filter(o => !unpaidStatuses.includes(o.status));
+    if (visibleOrders.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-gray-500">${t('noOrders')}</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = visibleOrders.map(o => {
       const created = o.created_at ? new Date(o.created_at).toLocaleString() : '';
       const addr = [o.address, o.address2, o.city, o.state, o.zip].filter(Boolean).join(', ');
       return `
@@ -4087,7 +4107,7 @@ async function loadAdminOrders() {
           <td class="p-3 text-xs text-gray-600" data-label="${t('thContact')}">${o.email || ''}<br>${o.phone || ''}</td>
           <td class="p-3 text-xs text-gray-600" data-label="${t('thAddress')}">${addr}</td>
           <td class="p-3 text-amber-800 font-bold" data-label="${t('thAmount')}">$${parseFloat(o.total || 0).toFixed(2)}</td>
-          <td class="p-3" data-label="${t('thStatus')}"><span class="px-2 py-0.5 rounded text-xs bg-yellow-100 text-yellow-800">${o.status || 'pending_test_payment'}</span></td>
+          <td class="p-3" data-label="${t('thStatus')}">${buildOrderStatusBadgeHtml(o)}</td>
           <td class="p-3" data-label="${t('thShippingLabel')}">${buildShippingLabelCellHtml(o)}</td>
           <td class="p-3 text-xs text-gray-500" data-label="${t('thOrderTime')}">${created}</td>
           <td class="p-3" data-label="${t('thAction')}">
@@ -4337,6 +4357,23 @@ function exportStateSalesCsv() {
 //   1. 人工核算运费的订单（含古董家具）：不支持自动生成，显示提示文字。
 //   2. 已经成功生成过运单：显示运单号（可以直接复制）+ 查看标签 / 查看物流 两个链接。
 //   3. 还没生成（或者上次生成失败了）：显示"生成运单"按钮，失败过的话按钮下面带上次的失败原因。
+// 订单状态标签：颜色用内联样式（编译版 Tailwind 里没有的类不会生效）
+function buildOrderStatusBadgeHtml(o) {
+  const status = o.status || 'pending_test_payment';
+  const palette = {
+    paid: ['#dcfce7', '#166534'], shipped: ['#dbeafe', '#1e40af'],
+    awaiting_payment: ['#fef9c3', '#854d0e'], pending_test_payment: ['#f3f4f6', '#4b5563'],
+    expired: ['#f3f4f6', '#6b7280'], cancelled: ['#f3f4f6', '#6b7280'],
+    payment_failed: ['#fee2e2', '#991b1b'], refunded: ['#ede9fe', '#5b21b6']
+  };
+  const [bg, fg] = palette[status] || ['#f3f4f6', '#374151'];
+  const label = t('orderStatus_' + status);
+  const text = (label && label !== 'orderStatus_' + status) ? label : status;
+  const note = o.payment_review_note
+    ? `<div class="text-[11px]" style="color:#b91c1c;margin-top:4px;max-width:220px">⚠ ${t('paymentReviewNoteLabel')}${escapeHtmlAttr(o.payment_review_note)}</div>` : '';
+  return `<span class="px-2 py-0.5 rounded text-xs" style="background:${bg};color:${fg}">${escapeHtmlAttr(text)}</span>${note}`;
+}
+
 function buildShippingLabelCellHtml(o) {
   if (o.needs_manual_shipping) {
     return `<span class="text-[11px] text-gray-400">${t('manualShippingNote')}</span>`;
@@ -4351,6 +4388,10 @@ function buildShippingLabelCellHtml(o) {
         </div>
       </div>
     `;
+  }
+  // 只有确认收款的订单才能买运单（防止给没付钱的订单花运费）；服务器端也应校验
+  if (o.status !== 'paid') {
+    return `<span class="text-[11px] text-gray-400">${t('labelNeedsPaid')}</span>`;
   }
   const isRetry = o.label_status === 'error';
   return `

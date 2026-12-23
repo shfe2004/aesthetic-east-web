@@ -486,9 +486,22 @@
         </div>
         <p class="text-[11px] text-stone-500 text-center"><span data-i18n="policyCheckoutNote">By placing your order you agree to our</span> <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold" data-i18n="policyLinkLabel">Shipping & Returns Policy</a></p>
         <button type="submit" id="pay-submit-btn" class="w-full bg-amber-800 hover:bg-amber-900 text-white font-bold py-3.5 rounded-xl transition shadow-md" data-i18n="payBtn">
-          Complete Payment (Test Mode)
+          Continue to Secure Payment
         </button>
+        <p class="text-[11px] text-stone-500 text-center" data-i18n="payRedirectNote">You'll be taken to Stripe's secure page to pay. We never see or store your card number.</p>
       </form>
+
+      <!-- 付款后跳回网站、等待服务器确认收款时显示（见 js/app.js 的 handleCheckoutReturn） -->
+      <div id="checkout-confirming" class="hidden text-center py-8 space-y-3">
+        <i id="confirming-spinner" class="fa-solid fa-spinner fa-spin text-4xl text-amber-800"></i>
+        <h3 class="text-lg font-bold text-stone-900" data-i18n="confirmingTitle">Confirming your payment…</h3>
+        <p class="text-xs text-stone-500" data-i18n="confirmingDesc">This usually takes a few seconds. Please don't close this page.</p>
+        <div id="confirming-slow" class="hidden text-xs text-stone-600 space-y-2">
+          <p data-i18n="confirmingSlow">Your payment is taking longer than usual to confirm.</p>
+          <p class="font-mono font-bold text-stone-900" id="confirming-order-id"></p>
+          <button onclick="closeCheckoutModal()" class="mt-2 bg-stone-900 text-white text-xs px-6 py-2.5 rounded-xl font-bold" data-i18n="continueShoppingBtn">Continue Shopping</button>
+        </div>
+      </div>
 
       <div id="checkout-success" class="hidden text-center py-2 space-y-3">
         <i class="fa-solid fa-circle-check text-5xl text-emerald-600"></i>

@@ -100,10 +100,21 @@ const i18n = {
     placeholderZip: "Zip (5 digits) *",
     taxLabel: "Est. Tax (8%):",
     totalLabel: "Total:",
-    payBtn: "Complete Payment (Test Mode)",
+    payBtn: "Continue to Secure Payment",
+    payRedirectNote: "You'll be taken to Stripe's secure page to pay. We never see or store your card number.",
+    inquireBtn: "Inquire for Quote",
+    inquireNote: "Antique furniture is quoted individually (including freight). Email us and we'll reply with a quote and payment link.",
+    cartInquiryRemoved: "Some items can't be paid for online and were removed from your bag. Please email us for a quote.",
+    confirmingTitle: "Confirming your payment…",
+    confirmingDesc: "This usually takes a few seconds. Please don't close this page.",
+    confirmingSlow: "Your payment is taking longer than usual to confirm. If you were charged, your order is safe — we'll email a receipt, or contact us with the order number below.",
+    paymentCancelled: "Payment cancelled — no charge was made. Your bag is still saved.",
+    priceChangedMsg: "Prices or shipping just changed. Please review the updated total and try again.",
+    checkoutGenericError: "We couldn't start the payment. Please try again in a moment, or email us if it keeps happening.",
+    orderExpiredMsg: "This payment session expired and no charge was made. Please check out again.",
+    successDesc: "Payment received. Your order summary for",
     processingBtn: "Processing...",
     successTitle: "Thank You for Your Order!",
-    successDesc: "Order confirmation has been generated for",
     continueShoppingBtn: "Continue Shopping",
     receiptTitle: "Order Summary",
     labelFirstName: "First Name *",
@@ -150,7 +161,7 @@ const i18n = {
     nailsPolicyNote: "Made to order. Final sale once shipped, except defects.",
     policyLinkShort: "Return policy",
     policyNote_merch: "Personalized items are final sale once shipped, except defects.",
-    policyNote_furniture: "One of a kind. Final sale once shipped, except damage or not as described.",
+    policyNote_furniture: "One of a kind. Quoted individually (incl. freight) — email us for a quote. Final sale once shipped, except damage or not as described.",
     footerSub: "Mobile-First Dynamic E-Commerce Storefront",
     sizeGuide: "Size Guide",
     calcShippingBtn: "Recalculate Shipping",
@@ -218,10 +229,21 @@ const i18n = {
     placeholderZip: "邮编 (5位数字) *",
     taxLabel: "预估税费 (8%):",
     totalLabel: "总计:",
-    payBtn: "确认支付 (测试模式)",
+    payBtn: "前往安全付款",
+    payRedirectNote: "点击后将跳转到 Stripe 的安全付款页面完成支付。我们不会接触或保存您的银行卡号。",
+    inquireBtn: "咨询报价",
+    inquireNote: "古董家具需单独报价（含货运）。请发邮件给我们，我们会回复报价和付款链接。",
+    cartInquiryRemoved: "部分商品不支持在线付款，已从购物袋移除。请发邮件向我们咨询报价。",
+    confirmingTitle: "正在确认您的付款…",
+    confirmingDesc: "通常只需几秒钟，请不要关闭此页面。",
+    confirmingSlow: "付款确认比平时慢。如果您已被扣款，订单是安全的——我们会发送收据邮件，或凭下方订单号联系我们。",
+    paymentCancelled: "付款已取消，没有扣款。您的购物袋仍然保留。",
+    priceChangedMsg: "商品价格或运费刚刚有变化，请核对最新金额后重试。",
+    checkoutGenericError: "暂时无法发起付款，请稍后重试；如果持续出现，请发邮件联系我们。",
+    orderExpiredMsg: "这次付款已过期，没有扣款。请重新结算。",
+    successDesc: "已收到付款，订单清单如下，收件人：",
     processingBtn: "处理中...",
     successTitle: "感谢您的订购！",
-    successDesc: "订单确认信已成功生成，收件人：",
     continueShoppingBtn: "继续购物",
     receiptTitle: "订单清单",
     labelFirstName: "名 *",
@@ -268,7 +290,7 @@ const i18n = {
     nailsPolicyNote: "接单后制作，发货后不接受退换（质量问题除外）。",
     policyLinkShort: "退货政策",
     policyNote_merch: "个性化商品发货后不接受退货（质量问题除外）。",
-    policyNote_furniture: "每件独一无二，发货后不接受退货（运输损坏或与描述不符除外）。",
+    policyNote_furniture: "每件独一无二，单独报价（含货运），请邮件咨询。发货后不接受退货（运输损坏或与描述不符除外）。",
     footerSub: "移动优先的高性能动态电商前台",
     sizeGuide: "尺寸指南",
     calcShippingBtn: "重新计算运费",
@@ -525,6 +547,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   initSelections();
   renderPage();
+  restoreCart();
   setupZoomEvents();
   setupSpin360Events();
   setupNailsVideoLazyPlay();
@@ -532,6 +555,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   trackSiteVisit();
   setupProductDwellTracking();
   scrollToDeepLinkedProduct();
+  handleCheckoutReturn();
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeZoomModal();
@@ -737,6 +761,11 @@ function buildQtyByGroupMap(cartItems) {
 // qtyByGroup/qtyByProduct 都是可选的预先算好的数量表，批量计算小计时传进来避免重复遍历购物车；
 // 单独算一行时不传也可以，函数自己会按当前这一份购物车（cart）现算。
 function getCartItemUnitPrice(item, qtyByGroup, qtyByProduct) {
+  // 单价统一四舍五入到分——Stripe 收款是按"分"计的整数，服务器 (api/_lib/common.js) 用的是
+  // 完全相同的取整公式，页面上看到的金额和最终扣款金额一分钱都不会差。
+  return Math.round(getCartItemUnitPriceRaw(item, qtyByGroup, qtyByProduct) * 100) / 100;
+}
+function getCartItemUnitPriceRaw(item, qtyByGroup, qtyByProduct) {
   const productItem = window.productsById ? window.productsById[item.productId] : null;
   if (!productItem) return item.price; // 查不到商品数据（比如商品已被下架删除），退回购物车里存的原价
   const groupId = productItem.tieredPricingGroupId;
@@ -755,7 +784,7 @@ function getCartItemUnitPrice(item, qtyByGroup, qtyByProduct) {
 function computeCartSubtotal(cartItems) {
   const qtyByGroup = buildQtyByGroupMap(cartItems);
   const qtyByProduct = buildQtyByProductMap(cartItems);
-  return cartItems.reduce((sum, item) => sum + getCartItemUnitPrice(item, qtyByGroup, qtyByProduct) * item.qty, 0);
+  return Math.round(cartItems.reduce((sum, item) => sum + getCartItemUnitPrice(item, qtyByGroup, qtyByProduct) * item.qty, 0) * 100) / 100;
 }
 
 // 满额包邮用的"小件商品小计"：只把所属分类 counts_toward_free_shipping !== false 的
@@ -763,8 +792,12 @@ function computeCartSubtotal(cartItems) {
 function computeFreeShippingEligibleSubtotal(cartItems) {
   const categoryEligible = {};
   (window.categoriesData || []).forEach(c => { categoryEligible[c.id] = c.counts_toward_free_shipping !== false; });
+  // 每一行的单价必须按"整个购物车"的数量算（和购物车里显示的、服务器收的价格一致），
+  // 再只把合格分类的行加起来——不能把合格商品单独拿出来重新套阶梯价。
+  const qtyByGroup = buildQtyByGroupMap(cartItems);
+  const qtyByProduct = buildQtyByProductMap(cartItems);
   const eligibleItems = cartItems.filter(item => categoryEligible[item.category] !== false);
-  return computeCartSubtotal(eligibleItems);
+  return Math.round(eligibleItems.reduce((sum, item) => sum + getCartItemUnitPrice(item, qtyByGroup, qtyByProduct) * item.qty, 0) * 100) / 100;
 }
 
 // nail_options.size_chart 是 jsonb 列，supabase-js 通常直接返回解析好的对象；
@@ -1090,10 +1123,13 @@ function renderSimpleCategory(cat) {
         </div>
         <div class="p-5 pt-0 flex items-center justify-between mt-auto border-t border-stone-50 pt-3">
           ${buildPriceDisplayHtml(item)}
-          ${item.stockQuantity > 0 ? `
+          ${item.stockQuantity > 0 ? (!isOnlineCheckoutAllowed(cat.id) ? `
+          <a href="${buildInquiryHref(item).replace(/"/g, '&quot;')}" class="bg-stone-900 hover:bg-stone-800 active:scale-95 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm ae-btn44 ae-add-full" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">
+            ${(i18n[currentLang] && i18n[currentLang].inquireBtn) ? i18n[currentLang].inquireBtn : 'Inquire for Quote'}
+          </a>` : `
           <button onclick="addSimpleToCart('${cat.id}', '${item.id}')" class="bg-stone-900 hover:bg-stone-800 active:scale-95 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm ae-btn44 ae-add-full">
             + Add
-          </button>` : `
+          </button>`) : `
           <button disabled class="bg-stone-200 text-stone-400 cursor-not-allowed text-xs font-bold px-5 py-2.5 rounded-xl ae-btn44 ae-add-full">
             ${(i18n[currentLang] && i18n[currentLang].soldOutBtn) ? i18n[currentLang].soldOutBtn : 'Sold Out'}
           </button>`}
@@ -1404,6 +1440,7 @@ function addNailToCart(id) {
 function addSimpleToCart(category, id) {
   const item = window.productsData[category].find(i => i.id === id);
   if (!item) return;
+  if (!isOnlineCheckoutAllowed(category)) { window.location.href = buildInquiryHref(item); return; }
   const existing = cart.find(c => c.cartItemId === id);
   const nextQty = (existing ? existing.qty : 0) + 1;
   if (nextQty > (item.stockQuantity || 0)) {
@@ -1451,6 +1488,7 @@ function renderShipPromiseNote(elementId) {
 }
 
 function updateCartUI() {
+  persistCart();
   const badge = document.getElementById('cart-badge');
   const container = document.getElementById('cart-items');
   const totalEl = document.getElementById('cart-total');
@@ -1860,6 +1898,15 @@ async function openCheckoutModal() {
     return;
   }
 
+  // 保险：购物袋里万一还有不支持在线付款的商品（比如老版本留下的），先移除并提示
+  const inquiryItems = cart.filter(item => !isOnlineCheckoutAllowed(item.category));
+  if (inquiryItems.length > 0) {
+    cart = cart.filter(item => isOnlineCheckoutAllowed(item.category));
+    updateCartUI();
+    showSiteNotice((i18n[currentLang] || i18n.en).cartInquiryRemoved, 'warn');
+    if (cart.length === 0) return;
+  }
+
   // 最后再核对一遍库存：购物车里打开的时候可能够货，但从打开购物车到点"前往结账"这段
   // 时间里，可能已经被别的顾客买走了——不够的话就把顾客留在购物车里处理，不放他们进结算页，
   // 省得走到最后一步填完地址、算完运费才被拦下来。
@@ -1905,6 +1952,7 @@ async function openCheckoutModal() {
   renderShipPromiseNote('checkout-ship-promise-note');
   document.getElementById('checkout-form').classList.remove('hidden');
   document.getElementById('checkout-success').classList.add('hidden');
+  document.getElementById('checkout-confirming')?.classList.add('hidden');
   closeCartDrawer();
   document.getElementById('modal-checkout').classList.remove('hidden');
 
@@ -1918,9 +1966,9 @@ async function openCheckoutModal() {
 // 统一刷新结算弹窗里的小计/税费/运费/总计，运费没算出来之前显示 "--"
 function updateCheckoutTotalsUI() {
   const subtotal = computeCartSubtotal(cart);
-  const tax = subtotal * siteTaxRate;
+  const tax = Math.round(subtotal * siteTaxRate * 100) / 100;
   const shippingCost = selectedShippingRate ? selectedShippingRate.amount : 0;
-  const total = subtotal + tax + shippingCost;
+  const total = Math.round((subtotal + tax + shippingCost) * 100) / 100;
   const L = i18n[currentLang] || i18n.en;
   document.getElementById('checkout-subtotal').innerText = `$${subtotal.toFixed(2)}`;
   document.getElementById('checkout-tax').innerText = `$${tax.toFixed(2)}`;
@@ -2357,199 +2405,292 @@ function closeCheckoutModal() {
   document.getElementById('modal-checkout')?.classList.add('hidden');
 }
 
-// 模拟支付：还没接入真实支付网关（Stripe/PayPal 留到最后一步），
-// 这里先把订单和收货信息真实存进 Supabase 的 orders / order_items 表，
-// 这样后台能看到订单列表，不会像之前那样结算完就什么记录都没留下。
-// status 统一标成 pending_test_payment，接入真实支付后再由支付回调改状态。
+// 真实支付（Stripe Checkout）：
+// 这里不再自己写订单、不再自己扣库存。流程是：
+//   1. 把"买什么、买几件 + 收货信息 + 选的快递方式"发给服务器 /api/create-checkout-session
+//   2. 服务器重新计价、向 Shippo 核实运费、建"待付款"订单并预留库存，然后返回 Stripe 付款页地址
+//   3. 浏览器跳转到 Stripe 付款页（卡号只在 Stripe 页面输入，不经过我们的网站）
+//   4. 付完款 Stripe 把顾客带回 /?checkout=success&session_id=...，同时服务器收到 Stripe 的
+//      Webhook 确认收款；订单清单页由 handleCheckoutReturn() 向服务器查询后显示
+// 金额以服务器为准：这里只传一个 expectedTotalCents，服务器算出来对不上就拒绝，让顾客确认新金额。
 async function processPayment(e) {
   e.preventDefault();
+  const L = i18n[currentLang] || i18n.en;
 
-  // 结算前必须先算出运费（人工核算的家具订单会走上面 calculateShipping() 里的分支，
-  // 把 selectedShippingRate 设成 {amount:0, manual:true}，同样算"已确认"）
-  if (!selectedShippingRate) {
-    alert(i18n[currentLang] ? i18n[currentLang].shippingNotCalculatedYet : 'Please calculate shipping before completing payment.');
+  // 结算前必须先算出运费
+  if (!selectedShippingRate || selectedShippingRate.manual) {
+    alert(L.shippingNotCalculatedYet || 'Please calculate shipping before completing payment.');
     return;
   }
 
-  // 地址明显缺门牌号：不让下单，逼着顾客先把地址栏改完整（跟 calculateShipping 里用的
-  // 是同一个判断，这里再查一遍是因为顾客有可能在自动询价成功之后又手动改坏了地址）。
+  // 地址明显缺门牌号：不让下单（跟 calculateShipping 里用的是同一个判断）
   if (looksLikeMissingHouseNumber(document.getElementById('cust-address').value.trim())) {
     document.getElementById('address-house-number-warning')?.classList.remove('hidden');
-    alert(i18n[currentLang] ? i18n[currentLang].addressHouseNumberWarning : 'Please include a house/building number (e.g., "123 Main St"), not just the street name.');
+    alert(L.addressHouseNumberWarning || 'Please include a house/building number (e.g., "123 Main St"), not just the street name.');
     return;
   }
 
-  // Shippo 对这个收货地址有疑问（见 calculateShipping 里设置的 addressValidationFailed），
-  // 且顾客还没勾选"我已确认地址无误"——不直接拦死下单，但必须先让顾客自己确认一遍。
+  // Shippo 对这个收货地址有疑问，且顾客还没勾选"我已确认地址无误"
   if (addressValidationFailed && !document.getElementById('address-validation-override')?.checked) {
-    alert(i18n[currentLang] ? i18n[currentLang].addressValidationBlockedAlert : "We couldn't verify your shipping address. Please check the box confirming it's correct, or fix the address above, before placing your order.");
+    alert(L.addressValidationBlockedAlert || "We couldn't verify your shipping address. Please check the box confirming it's correct, or fix the address above, before placing your order.");
     return;
   }
 
-  const firstName = document.getElementById('cust-first-name').value;
-  const lastName = document.getElementById('cust-last-name').value;
-  const email = document.getElementById('cust-email').value;
-  const phone = document.getElementById('cust-phone').value;
-  const address = document.getElementById('cust-address').value;
-  const address2 = document.getElementById('cust-address2')?.value.trim() || '';
-  const city = document.getElementById('cust-city').value;
-  const state = document.getElementById('cust-state').value;
-  const zip = document.getElementById('cust-zip').value;
+  const customer = {
+    firstName: document.getElementById('cust-first-name').value.trim(),
+    lastName: document.getElementById('cust-last-name').value.trim(),
+    email: document.getElementById('cust-email').value.trim(),
+    phone: document.getElementById('cust-phone').value.trim(),
+    address: document.getElementById('cust-address').value.trim(),
+    address2: document.getElementById('cust-address2')?.value.trim() || '',
+    city: document.getElementById('cust-city').value.trim(),
+    state: document.getElementById('cust-state').value,
+    zip: document.getElementById('cust-zip').value.trim()
+  };
 
   const payBtn = document.getElementById('pay-submit-btn');
-  const processingText = (i18n[currentLang] && i18n[currentLang].processingBtn) ? i18n[currentLang].processingBtn : 'Processing...';
-  const originalPayBtnText = (i18n[currentLang] && i18n[currentLang].payBtn) ? i18n[currentLang].payBtn : 'Complete Payment (Test Mode)';
+  const processingText = L.processingBtn || 'Processing...';
+  const originalPayBtnText = L.payBtn || 'Continue to Secure Payment';
   payBtn.disabled = true;
   payBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${processingText}`;
 
-  // 整个下单流程包一层 try/catch/finally：之前这里没有兜底，万一中间任何一步意外抛出异常
-  // （比如网络瞬断、Supabase 请求本身失败而不是"正常返回一个错误对象"），按钮会卡在
-  // "处理中..."再也点不动、顾客就此卡死在结算页出不去。现在不管成功、失败、还是报错，
-  // finally 里都会把按钮恢复成可点击状态。
-  // 用这个标记区分"下单成功、按钮恢复交给下面那个 setTimeout 去做"还是"失败/异常、
-  // 按钮要在 finally 里立刻恢复"——比在 finally 里反过来猜 DOM 状态更直接可靠。
-  let orderSucceeded = false;
+  // 成功时按钮保持"处理中"直到页面跳走；失败/异常在 finally 里恢复，避免卡死在结算页
+  let redirecting = false;
   try {
-    const { subtotal, tax, shippingCost, total } = updateCheckoutTotalsUI();
-    const orderId = 'ORD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-
-    // 建单和查库存、扣库存放进同一个数据库函数（一个事务）里做：
-    // 只要购物车里有任何一项数量超过实际库存，整单直接被数据库拒绝，不会写入任何数据，
-    // 也就不会再出现"选了5件、库存只有1件，也照样按5件收钱成交"的情况。
-    const orderPayload = {
-      id: orderId,
-      status: 'pending_test_payment',
-      first_name: firstName,
-      last_name: lastName,
-      email: email,
-      phone: phone,
-      address: address,
-      address2: address2 || null,
-      city: city,
-      state: state,
-      zip: zip,
-      subtotal: subtotal,
-      tax: tax,
-      total: total,
-      shipping_cost: shippingCost,
-      shipping_carrier: selectedShippingRate.manual ? null : selectedShippingRate.carrier,
-      shipping_service: selectedShippingRate.manual ? null : selectedShippingRate.service,
-      shippo_rate_id: selectedShippingRate.manual ? null : selectedShippingRate.rateId,
-      shippo_shipment_id: currentShippoShipmentId,
-      // 存下这次询价用的包裹信息，后台"生成运单"时如果发现报价已过期，要拿这份信息重新询价
-      shipping_parcel: selectedShippingRate.manual ? null : currentShippingParcel,
-      needs_manual_shipping: !!selectedShippingRate.manual,
-      // 包邮订单显示给顾客的运费是 $0，但 Tommy 自己实际还是要付这笔 Shippo 报价的真实运费——
-      // 这里把真实金额单独记一下，方便以后做账核对包邮订单实际花了多少物流成本，
-      // 不会因为订单上显示的是 $0 就把这笔真实支出弄丢。没有包邮时这里跟 shipping_cost 一样。
-      shipping_cost_actual: (selectedShippingRate.realAmount !== undefined && selectedShippingRate.realAmount !== null)
-        ? selectedShippingRate.realAmount
-        : shippingCost
-    };
-    // unit_price 要记"顾客这一行实际成交的单价"（已经套用折扣/阶梯定价），不是购物车里存的
-    // 原价——不然订单记录会跟顾客实际付的钱不一致，对账会对不上。
-    const qtyByGroupForOrder = buildQtyByGroupMap(cart);
-    const qtyByProductForOrder = buildQtyByProductMap(cart);
-    const itemsPayload = cart.map(item => ({
-      product_id: item.productId || item.cartItemId,
-      title: item.title,
-      unit_price: getCartItemUnitPrice(item, qtyByGroupForOrder, qtyByProductForOrder),
-      qty: item.qty,
-      variant_shape: item.shape || null,
-      variant_size: item.size || null
-    }));
-
-    const { error: rpcError } = await supabaseClient.rpc('create_order_with_stock_check', {
-      p_order: orderPayload,
-      p_items: itemsPayload
+    const { total } = updateCheckoutTotalsUI();
+    const resp = await fetch('/api/create-checkout-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: cart.map(item => ({
+          productId: item.productId || item.cartItemId,
+          qty: item.qty,
+          shape: item.shape || null,
+          size: item.size || null
+        })),
+        customer,
+        shipping: {
+          shipmentId: currentShippoShipmentId,
+          rateId: selectedShippingRate.rateId,
+          parcel: currentShippingParcel
+        },
+        expectedTotalCents: Math.round(total * 100),
+        lang: currentLang
+      })
     });
+    let data = {};
+    try { data = await resp.json(); } catch (err) { data = {}; }
 
-    if (rpcError) {
-      // 把 Supabase 返回的完整错误对象（message/details/hint/code）都打出来，而不是只打
-      // message——以后再遇到"显示通用提示但原因不明"的情况，打开浏览器控制台（F12）就能
-      // 看到完整原因，不用再靠猜。
-      console.error('下单失败，完整错误信息:', {
-        message: rpcError.message, details: rpcError.details, hint: rpcError.hint, code: rpcError.code
-      });
-      // 数据库那边报的是库存不足的具体原因（中文），直接展示给顾客；其它意外错误则给通用提示
-      const isStockError = rpcError.message && rpcError.message.indexOf('库存不足') !== -1;
-      alert(isStockError ? rpcError.message : ((i18n[currentLang] && i18n[currentLang].orderFailedGeneric) ? i18n[currentLang].orderFailedGeneric : 'Order failed, please adjust the quantity and try again.'));
+    if (resp.ok && data.url) {
+      persistCart();            // 跳去 Stripe 之前再存一次，顾客取消/点返回时购物袋还在
+      redirecting = true;
+      window.location.assign(data.url);
+      return;
+    }
 
-      // 下单失败大概率是因为库存刚好被别人买完/数据有变化，刷新一下商品数据和购物车里的
-      // 库存核对结果，让页面反映最新库存，顾客不用自己刷新页面
+    console.error('创建付款页失败:', resp.status, data);
+    if (data.code === 'out_of_stock') {
+      alert(data.error || L.orderFailedGeneric);
+      // 库存刚好被买走：刷新商品数据和购物车库存核对结果，页面反映最新库存
       const cloudData = await fetchProductsIndependentJoin();
       if (cloudData) { window.productsData = cloudData; }
       renderPage();
       await refreshCartStockStatus();
-      return;
-    }
-
-    // 下单成功：同样刷新一次商品/库存数据，这样别的还在浏览页面的顾客能马上看到最新库存状态，
-    // 不用手动刷新页面才发现某个规格已经被买光了
-    const cloudData = await fetchProductsIndependentJoin();
-    if (cloudData) { window.productsData = cloudData; }
-    orderSucceeded = true;
-
-    // 订单清单快照（在购物车被清空之前取）：用的就是刚写进订单表的那份数据
-    lastReceipt = {
-      orderId: orderId,
-      name: `${firstName} ${lastName}`.trim(),
-      email: email,
-      address: address, address2: address2, city: city, state: state, zip: zip,
-      items: itemsPayload.map(it => ({ ...it })),
-      subtotal: subtotal, tax: tax, shippingCost: shippingCost, total: total,
-      taxRate: siteTaxRate,
-      manualShipping: !!selectedShippingRate.manual,
-      freeShippingApplied: !!selectedShippingRate.freeShippingApplied,
-      carrier: selectedShippingRate.carrier || null,
-      service: selectedShippingRate.service || null,
-      hasFurniture: cart.some(c => c.category === 'furniture'),
-      shipPromiseHours: shipPromiseHours
-    };
-
-    // 给 Tommy 发 Telegram/Bark 订单提醒：只传订单号，真正的订单详情由服务器自己去数据库
-    // 查（见 api/notify-order.js 顶部注释，这样设计是为了不采信前端传来的订单内容）。
-    // 不 await——这一步失败/卡顿不该拖慢顾客这边"支付成功"的页面反馈，失败了也安静忽略，
-    // 顾客不会看到任何异常。
-    fetch('/api/notify-order', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({ orderId })
-    }).catch(() => {});
-
-    setTimeout(() => {
-      document.getElementById('checkout-form').classList.add('hidden');
-      document.getElementById('checkout-success').classList.remove('hidden');
-      document.getElementById('success-cust-name').innerText = `${firstName} ${lastName}`;
-      const orderIdEl = document.getElementById('success-order-id');
-      if (orderIdEl) orderIdEl.innerText = orderId;
-      renderOrderReceipt();
-      cart = [];
-      cartStockStatus = {};
-      selectedShippingRate = null;
-      currentShippoShipmentId = null;
-      currentShippingParcel = null;
-      addressValidationFailed = false;
-      updateCartUI();
+    } else if (data.code === 'price_changed' || data.code === 'shipping_invalid') {
+      alert(data.code === 'price_changed' ? (L.priceChangedMsg || data.error) : (data.error || L.shippingCalcError));
+      const cloudData = await fetchProductsIndependentJoin();
+      if (cloudData) { window.productsData = cloudData; }
       renderPage();
-      payBtn.disabled = false;
-      payBtn.innerText = originalPayBtnText;
-    }, 1200);
+      // 运费报价过期：清掉当前选择，重新询价
+      selectedShippingRate = null; currentShippoShipmentId = null; lastAutoShippingKey = '';
+      document.getElementById('shipping-rates-list').innerHTML = '';
+      updateCheckoutTotalsUI();
+      scheduleAutoCalculateShipping();
+    } else if (data.code === 'inquiry_only') {
+      alert(data.error || L.cartInquiryRemoved);
+    } else {
+      alert(data.error || L.checkoutGenericError || L.orderFailedGeneric);
+    }
   } catch (err) {
-    // 意料之外的异常（网络瞬断、Supabase 请求本身抛出而不是正常返回错误对象等）：
-    // 同样打印完整信息方便排查，并且照常提示顾客、恢复按钮，而不是让页面卡死。
-    console.error('下单流程出现意外异常:', err);
-    alert((i18n[currentLang] && i18n[currentLang].orderFailedGeneric) ? i18n[currentLang].orderFailedGeneric : 'Order failed, please adjust the quantity and try again.');
+    console.error('发起付款出现意外异常:', err);
+    alert(L.checkoutGenericError || L.orderFailedGeneric || 'Could not start payment, please try again.');
   } finally {
-    // 成功时按钮的恢复已经交给上面那个 setTimeout 去做（要配合"支付成功"动画的节奏，
-    // 1.2 秒后才恢复）；这里只处理"没走到成功流程"的情况——库存不足/下单失败，或者
-    // 中途抛出了意料之外的异常——确保按钮无论如何都不会卡在"处理中..."。
-    if (!orderSucceeded) {
+    if (!redirecting) {
       payBtn.disabled = false;
       payBtn.innerText = originalPayBtnText;
     }
   }
+}
+
+// 顾客从 Stripe 付款页点浏览器"返回"时，页面可能是从缓存里原样恢复的（按钮还停在"处理中"），
+// 这里把按钮恢复成可点击状态。
+window.addEventListener('pageshow', (ev) => {
+  if (!ev.persisted) return;
+  const btn = document.getElementById('pay-submit-btn');
+  if (btn) {
+    btn.disabled = false;
+    btn.innerText = (i18n[currentLang] && i18n[currentLang].payBtn) || 'Continue to Secure Payment';
+  }
+});
+
+// ---- 购物袋持久化：跳去 Stripe 付款页是整页跳转，页面里的 JS 变量会丢，必须存到浏览器本地，
+// 顾客取消付款/点返回后购物袋才不会变空。付款确认成功后会清掉。 ----
+const CART_STORAGE_KEY = 'ae_cart_v1';
+// 恢复完成之前不写入：页面加载时 updateCartUI 会先用空购物车跑一遍，不能把已保存的购物车抹掉
+let cartRestoreDone = false;
+function persistCart() {
+  if (!cartRestoreDone) return;
+  try {
+    if (!cart || cart.length === 0) { localStorage.removeItem(CART_STORAGE_KEY); return; }
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), cart }));
+  } catch (err) { /* 隐私模式等拿不到 localStorage：忽略，只是购物袋不跨页面保留 */ }
+}
+function clearPersistedCart() {
+  try { localStorage.removeItem(CART_STORAGE_KEY); } catch (err) {}
+}
+// 商品数据加载完之后调用：只恢复"现在仍然存在、仍然允许在线付款"的商品，且最多保留 7 天
+function restoreCart() {
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) { cartRestoreDone = true; return; }
+    const saved = JSON.parse(raw);
+    if (!saved || !Array.isArray(saved.cart) || Date.now() - (saved.savedAt || 0) > 7 * 24 * 3600 * 1000) {
+      clearPersistedCart();
+      cartRestoreDone = true;
+      return;
+    }
+    let removedInquiry = false;
+    const restored = saved.cart.filter(item => {
+      if (!item || !item.productId || !(item.qty > 0)) return false;
+      if (!window.productsById || !window.productsById[item.productId]) return false;
+      if (!isOnlineCheckoutAllowed(item.category)) { removedInquiry = true; return false; }
+      return true;
+    });
+    cart = restored;
+    cartRestoreDone = true;
+    updateCartUI();
+    if (cart.length > 0) refreshCartStockStatus();
+    if (removedInquiry) showSiteNotice((i18n[currentLang] || i18n.en).cartInquiryRemoved, 'warn');
+  } catch (err) { cartRestoreDone = true; clearPersistedCart(); }
+}
+
+// 分类是否允许在线付款：categories.allow_online_checkout 明确为 false（比如古董家具）才不允许；
+// 字段不存在（数据库还没跑迁移）或为 true 都当作允许。
+function isOnlineCheckoutAllowed(categoryId) {
+  const cat = (window.categoriesData || []).find(c => c.id === categoryId);
+  return !(cat && cat.allow_online_checkout === false);
+}
+
+// "咨询报价"邮件链接：预填商品名和编号，客服邮箱就是政策里写的那个
+function buildInquiryHref(item) {
+  const subject = `Inquiry: ${item.title} (${item.id})`;
+  const bodyText = `Hi,\n\nI'm interested in "${item.title}" (${item.id}). Could you send me a quote including shipping to my ZIP code: ____\n\nThank you!`;
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+}
+
+// 页面顶部的轻提示（不打断操作，几秒后自动消失）
+function showSiteNotice(message, kind) {
+  try {
+    const el = document.createElement('div');
+    el.setAttribute('role', 'status');
+    el.textContent = message;
+    el.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:80;max-width:min(92vw,520px);'
+      + 'padding:10px 16px;border-radius:12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.18);'
+      + (kind === 'warn' ? 'background:#fffbeb;color:#92400e;border:1px solid #fcd34d;' : 'background:#1c1917;color:#fff;');
+    document.body.appendChild(el);
+    setTimeout(() => { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 450); }, 6000);
+  } catch (err) {}
+}
+
+// 从 Stripe 付款页跳回来：?checkout=success&session_id=cs_xxx 或 ?checkout=cancelled
+async function handleCheckoutReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const flag = params.get('checkout');
+  if (!flag) return;
+  const sessionId = params.get('session_id') || '';
+  // 立刻把网址里的参数清掉，刷新页面不会重复触发
+  try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch (err) {}
+  const L = i18n[currentLang] || i18n.en;
+
+  if (flag === 'cancelled') {
+    showSiteNotice(L.paymentCancelled, 'info');
+    openCartDrawer();
+    return;
+  }
+  if (flag !== 'success' || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) return;
+
+  // 打开结算弹窗，只显示"正在确认付款"，轮询服务器直到确认收款
+  document.getElementById('checkout-form').classList.add('hidden');
+  document.getElementById('checkout-success').classList.add('hidden');
+  const confirmingEl = document.getElementById('checkout-confirming');
+  confirmingEl.classList.remove('hidden');
+  document.getElementById('confirming-slow').classList.add('hidden');
+  document.getElementById('modal-checkout').classList.remove('hidden');
+
+  const deadline = Date.now() + 45000;
+  let result = null;
+  while (Date.now() < deadline) {
+    try {
+      const resp = await fetch('/api/order-status?session_id=' + encodeURIComponent(sessionId), { cache: 'no-store' });
+      if (resp.ok) {
+        result = await resp.json();
+        if (result.paid || result.status === 'expired' || result.status === 'payment_failed' || result.status === 'cancelled') break;
+      } else if (resp.status === 404 || resp.status === 400) {
+        break;
+      }
+    } catch (err) { /* 网络瞬断：继续重试 */ }
+    await new Promise(r => setTimeout(r, 2000));
+  }
+
+  confirmingEl.classList.add('hidden');
+  if (result && result.paid) {
+    showPaidReceipt(result);
+  } else if (result && (result.status === 'expired' || result.status === 'payment_failed' || result.status === 'cancelled')) {
+    document.getElementById('modal-checkout').classList.add('hidden');
+    showSiteNotice(L.orderExpiredMsg, 'warn');
+  } else {
+    // 45 秒还没确认：不要谎称失败也不要谎称成功，把订单号展示出来
+    confirmingEl.classList.remove('hidden');
+    document.getElementById('confirming-spinner').classList.add('hidden');
+    document.getElementById('confirming-slow').classList.remove('hidden');
+    document.getElementById('confirming-order-id').innerText = (result && result.order && result.order.id) ? result.order.id : '';
+  }
+}
+
+function showPaidReceipt(result) {
+  const o = result.order;
+  lastReceipt = {
+    orderId: o.id,
+    name: `${o.first_name || ''} ${o.last_name || ''}`.trim(),
+    email: o.email,
+    address: o.address, address2: o.address2 || '', city: o.city, state: o.state, zip: o.zip,
+    items: (result.items || []).map(it => ({ ...it, unit_price: Number(it.unit_price) })),
+    subtotal: o.subtotal, tax: o.tax, shippingCost: o.shipping_cost, total: o.total,
+    taxRate: (result.taxRate !== null && result.taxRate !== undefined) ? result.taxRate : siteTaxRate,
+    manualShipping: !!o.needs_manual_shipping,
+    freeShippingApplied: !!o.freeShippingApplied,
+    carrier: o.shipping_carrier || null,
+    service: o.shipping_service || null,
+    hasFurniture: false,
+    shipPromiseHours: result.shipPromiseHours
+  };
+  document.getElementById('checkout-form').classList.add('hidden');
+  document.getElementById('checkout-success').classList.remove('hidden');
+  document.getElementById('success-cust-name').innerText = lastReceipt.name;
+  const orderIdEl = document.getElementById('success-order-id');
+  if (orderIdEl) orderIdEl.innerText = o.id;
+  renderOrderReceipt();
+  // 付款已确认：现在才清空购物袋
+  cart = [];
+  cartStockStatus = {};
+  selectedShippingRate = null;
+  currentShippoShipmentId = null;
+  currentShippingParcel = null;
+  addressValidationFailed = false;
+  clearPersistedCart();
+  updateCartUI();
+  // 库存已经变了，刷新一次商品数据让页面显示最新库存
+  fetchProductsIndependentJoin().then(d => { if (d) { window.productsData = d; renderPage(); } });
 }
 
 // --- 穿戴甲尺码对照弹窗：行业标准参考值 + 商家自定义覆盖，mm/in 双向换算 ---
