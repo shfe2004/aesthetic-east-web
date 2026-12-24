@@ -155,12 +155,12 @@ export function unitPriceFor(product, category, groupTiers, qtyForTier) {
 // 读取下单要用的全部目录数据（商品、分类、阶梯价、站点设置）
 export async function loadCatalog(productIds) {
   const [products, categories, groups, tiers, settingsRows, nailOptions] = await Promise.all([
-    sbRequest(`products?id=${inFilter(productIds)}&select=id,title_en,title,price,category_id,discount_percent,tiered_pricing_group_id,stock_quantity`),
+    sbRequest(`products?id=${inFilter(productIds)}&select=*`),
     sbRequest('categories?select=id,default_discount_percent,counts_toward_free_shipping,allow_online_checkout,is_active'),
     sbRequest('tiered_pricing_groups?select=id').catch(() => []),
     sbRequest('tiered_pricing_tiers?select=group_id,min_qty,unit_price&order=min_qty.asc').catch(() => []),
     sbRequest('site_settings?select=tax_rate,free_shipping_threshold,ship_promise_hours&limit=1'),
-    sbRequest(`nail_options?product_id=${inFilter(productIds)}&select=product_id,shapes,sizes`).catch(() => [])
+    sbRequest(`nail_options?product_id=${inFilter(productIds)}&select=*`).catch(() => [])
   ]);
   const productsById = {};
   (products || []).forEach(p => { productsById[p.id] = p; });
@@ -188,7 +188,10 @@ function parseSpecList(input) {
   if (!input) return [];
   if (Array.isArray(input)) return input;
   if (typeof input === 'string') {
-    try { const p = JSON.parse(input); return Array.isArray(p) ? p : []; } catch (e) { return []; }
+    // 和前台 robustParseSpec 保持一致：JSON 数组 / 逗号分隔文字 / 单个值
+    try { const p = JSON.parse(input); if (Array.isArray(p)) return p; } catch (e) { /* 不是 JSON，继续往下 */ }
+    if (input.includes(',')) return input.split(',').map(x => x.trim()).filter(Boolean);
+    return input.trim() ? [input.trim()] : [];
   }
   return [];
 }
