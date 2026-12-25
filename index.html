@@ -375,25 +375,25 @@
         <div id="checkout-items-summary"></div>
 
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="ae-label" for="cust-first-name" data-i18n="labelFirstName">First Name *</label><input type="text" id="cust-first-name" placeholder="First Name *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderFirstName"></div>
-          <div><label class="ae-label" for="cust-last-name" data-i18n="labelLastName">Last Name *</label><input type="text" id="cust-last-name" placeholder="Last Name *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderLastName"></div>
+          <div><label class="ae-label" for="cust-first-name" data-i18n="labelFirstName">First Name *</label><input type="text" id="cust-first-name" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="First Name *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderFirstName"></div>
+          <div><label class="ae-label" for="cust-last-name" data-i18n="labelLastName">Last Name *</label><input type="text" id="cust-last-name" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Last Name *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderLastName"></div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><label class="ae-label" for="cust-email" data-i18n="labelEmail">Email Address *</label><input type="email" id="cust-email" placeholder="Email Address *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderEmail"></div>
-          <div><label class="ae-label" for="cust-phone" data-i18n="labelPhone">Phone (10 digits) *</label><input type="tel" id="cust-phone" placeholder="Phone (10 digits) *" pattern="[0-9]{10}" maxlength="10" title="Please enter a valid 10-digit phone number (digits only)" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderPhone"></div>
+          <div><label class="ae-label" for="cust-email" data-i18n="labelEmail">Email Address *</label><input type="email" id="cust-email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Email Address *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderEmail"></div>
+          <div><label class="ae-label" for="cust-phone" data-i18n="labelPhone">Phone (10 digits) *</label><input type="tel" id="cust-phone" autocomplete="tel-national" inputmode="numeric" enterkeyhint="next" placeholder="Phone (10 digits) *" pattern="[0-9]{10}" maxlength="10" title="Please enter a valid 10-digit phone number (digits only)" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderPhone"></div>
         </div>
 
-        <div><label class="ae-label" for="cust-address" data-i18n="labelAddress">Street Address *</label><input type="text" id="cust-address" placeholder="Street Address (e.g., 123 Main St) *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderAddress"></div>
-        <div><label class="ae-label" for="cust-address2" data-i18n="labelAddress2">Apt / Suite / Unit (optional)</label><input type="text" id="cust-address2" placeholder="Apt / Suite / Unit (optional)" class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderAddress2"></div>
+        <div><label class="ae-label" for="cust-address" data-i18n="labelAddress">Street Address *</label><input type="text" id="cust-address" autocomplete="address-line1" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Street Address (e.g., 123 Main St) *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderAddress"></div>
+        <div><label class="ae-label" for="cust-address2" data-i18n="labelAddress2">Apt / Suite / Unit (optional)</label><input type="text" id="cust-address2" autocomplete="address-line2" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Apt / Suite / Unit (optional)" class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderAddress2"></div>
         <!-- 地址校验提示：顾客地址栏漏填门牌号（比如只写了街名）时显示在这里，不让他们
              直接走到付款那一步才发现——门牌号缺失是导致 Shippo 后续无法生成运单最常见的原因。 -->
         <p id="address-house-number-warning" class="hidden text-[11px] text-red-600 -mt-1.5" data-i18n="addressHouseNumberWarning">Please include a house/building number (e.g., "123 Main St"), not just the street name.</p>
 
         <div class="ae-csz">
-          <div><label class="ae-label" for="cust-city" data-i18n="labelCity">City *</label><input type="text" id="cust-city" placeholder="City *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderCity"></div>
+          <div><label class="ae-label" for="cust-city" data-i18n="labelCity">City *</label><input type="text" id="cust-city" autocomplete="address-level2" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="City *" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderCity"></div>
           <div><label class="ae-label" for="cust-state" data-i18n="labelState">State *</label>
-          <select id="cust-state" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50">
+          <select id="cust-state" autocomplete="address-level1" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50">
             <option value="" data-i18n="selectState">Select State *</option>
             <option value="AL">AL – Alabama</option>
             <option value="AK">AK – Alaska</option>
@@ -446,7 +446,7 @@
             <option value="WI">WI – Wisconsin</option>
             <option value="WY">WY – Wyoming</option>
           </select></div>
-          <div><label class="ae-label" for="cust-zip" data-i18n="labelZip">ZIP Code *</label><input type="text" id="cust-zip" placeholder="Zip (5 digits) *" pattern="[0-9]{5}" maxlength="5" title="Please enter a valid 5-digit US Zip Code" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderZip"></div>
+          <div><label class="ae-label" for="cust-zip" data-i18n="labelZip">ZIP Code *</label><input type="text" id="cust-zip" autocomplete="postal-code" inputmode="numeric" enterkeyhint="done" placeholder="Zip (5 digits) *" pattern="[0-9]{5}" maxlength="5" title="Please enter a valid 5-digit US Zip Code" required class="border p-2.5 rounded-xl text-sm w-full bg-stone-50/50" data-i18n-placeholder="placeholderZip"></div>
         </div>
         <div><label class="ae-label" data-i18n="labelCountry">Country</label>
         <input type="text" value="United States (US)" disabled class="border bg-stone-100 p-2.5 rounded-xl text-sm w-full text-stone-500 font-medium"></div>

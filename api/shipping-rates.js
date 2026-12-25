@@ -19,6 +19,8 @@
 // 加完环境变量后，需要在 Vercel 项目里手动点一次 "Redeploy"（重新部署），新变量才会生效——
 // 只是保存环境变量本身不会让正在运行的函数立刻读到新值。
 
+import { destinationTag } from './_lib/shipping.js';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
@@ -80,6 +82,9 @@ export default async function handler(req, res) {
           // 决定要不要提醒顾客（见下面的 addressValidation 字段）。
           validate: true
         },
+        // 记下这份报价是为哪个"顾客填写的"州+邮编询的价；下单时 create-checkout-session 用它核对，
+        // 不受 Shippo/USPS 自动纠正邮编的影响（见 _lib/shipping.js）
+        metadata: destinationTag(addressTo.state, addressTo.zip),
         parcels: [
           {
             length: String(parcel.length),

@@ -17,6 +17,7 @@ import {
   sbRequest, sbRpc, stripeRequest, loadCatalog, priceCart, toCents,
   CheckoutError, ServerConfigError
 } from './_lib/common.js';
+import { verifyShipping } from './_lib/shipping.js';
 
 const US_STATES = new Set(('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY').split(' '));
 const SESSION_MINUTES = 31;       // Stripe 要求付款页有效期至少 30 分钟
@@ -229,53 +230,4 @@ async function retireOldPendingOrders(email, ip) {
       throw new CheckoutError('rate_limited', '请求过于频繁，请稍后再试。', 429);
     }
   }
-}
-
-// 向 Shippo 取回前台询价时生成的那张 shipment，确认：
-//   - 顾客选的 rateId 确实属于这张 shipment（不能拿别的订单/别的地址的便宜报价）
-//   - 这张 shipment 的收货州/邮编跟现在提交的地址一致
-//   - 包裹信息跟前台提交的一致（订单里存的包裹信息就是询价用的那份）
-// 满额包邮时：服务器自己选这张 shipment 里最便宜的那个，不看顾客点的是哪个。
-async function verifyShipping(ship, customer, freeShipping) {
-  const bad = () => new CheckoutError('shipping_invalid', '运费报价已失效，请重新选择快递方式。', 409);
-  if (!ship || typeof ship.shipmentId !== 'string' || !ship.shipmentId) throw bad();
-  const token = process.env.SHIPPO_API_TOKEN;
-  if (!token) throw new ServerConfigError('服务器还没配置 SHIPPO_API_TOKEN。');
-
-  const resp = await fetch(`https://api.goshippo.com/shipments/${encodeURIComponent(ship.shipmentId)}`, {
-    headers: { Authorization: `ShippoToken ${token}` }
-  });
-  if (!resp.ok) throw bad();
-  const sh = await resp.json();
-
-  const to = sh.address_to || {};
-  if (String(to.state || '').toUpperCase() !== customer.state
-      || String(to.zip || '').slice(0, 5) !== customer.zip.slice(0, 5)) throw bad();
-
-  const rates = (sh.rates || [])
-    .filter(r => r && r.amount && String(r.currency || 'USD').toUpperCase() === 'USD')
-    .map(r => ({
-      rateId: r.object_id,
-      carrier: r.provider || '',
-      service: (r.servicelevel && r.servicelevel.name) || '',
-      amountCents: toCents(parseFloat(r.amount))
-    }))
-    .sort((a, b) => a.amountCents - b.amountCents);
-  if (rates.length === 0) throw bad();
-
-  const chosen = freeShipping ? rates[0] : rates.find(r => r.rateId === ship.rateId);
-  if (!chosen) throw bad();
-
-  // 包裹：必须跟这张 shipment 里的包裹一致
-  const sp = (sh.parcels && sh.parcels[0]) || null;
-  const cp = ship.parcel || null;
-  if (!sp || !cp) throw bad();
-  const same = (a, b) => Math.abs(Number(a) - Number(b)) < 0.01;
-  if (!same(sp.weight, cp.weightG) || !same(sp.length, cp.length) || !same(sp.width, cp.width) || !same(sp.height, cp.height)) throw bad();
-
-  return {
-    shipmentId: sh.object_id, rateId: chosen.rateId,
-    carrier: chosen.carrier, service: chosen.service, amountCents: chosen.amountCents,
-    parcel: { length: cp.length, width: cp.width, height: cp.height, weightG: cp.weightG }
-  };
 }

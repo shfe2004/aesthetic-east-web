@@ -2161,6 +2161,10 @@ async function calculateShipping(isManualClick) {
 // 询价接口，同一个地址也只会自动触发一次（存一份"上次已经自动算过的地址"做对比）。
 let shippingAutoCalcTimer = null;
 let lastAutoShippingKey = '';
+const TEXT_ADDRESS_FIELD_IDS = ['cust-address', 'cust-address2', 'cust-city'];
+function isTouchPrimaryInput() {
+  try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; }
+}
 
 function scheduleAutoCalculateShipping() {
   if (shippingAutoCalcTimer) clearTimeout(shippingAutoCalcTimer);
@@ -2171,6 +2175,10 @@ function scheduleAutoCalculateShipping() {
     const state = document.getElementById('cust-state')?.value;
     const zip = document.getElementById('cust-zip')?.value.trim();
     if (!address || !city || !state || !/^\d{5}$/.test(zip || '')) return; // 地址还没填完整，先不触发
+    // 手机上光标还在街道/门牌/城市输入框里时先不询价：询价会清空并重画运费列表、页面高度突然变化，
+    // 容易打断手机键盘正在输入的状态（表现为吞空格）。等顾客离开这个输入框（focusout）再算。
+    // 电脑端（鼠标）保持原来的行为，不受影响。
+    if (isTouchPrimaryInput() && TEXT_ADDRESS_FIELD_IDS.includes(document.activeElement && document.activeElement.id)) return;
 
     const key = `${address}|${address2}|${city}|${state}|${zip}`;
     if (key === lastAutoShippingKey) return; // 跟上次自动算过的地址一样，不用重复调用付费接口
@@ -2187,6 +2195,8 @@ function setupShippingAutoCalc() {
     const el = document.getElementById(id);
     if (el && !el.dataset.autoShippingBound) {
       el.addEventListener('input', scheduleAutoCalculateShipping);
+      // 离开输入框时补一次（配合上面"手机上输入中不询价"的规则）
+      el.addEventListener('focusout', scheduleAutoCalculateShipping);
       el.dataset.autoShippingBound = '1';
     }
   });
