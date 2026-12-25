@@ -21,6 +21,13 @@
 //   SHIP_FROM_EMAIL    = 发货人邮箱
 //   SHIP_FROM_PHONE    = 发货人电话
 // 加完同样记得去 Vercel 项目里点一次 "Redeploy"。
+//
+// 【安全检查】（接入 Stripe 付款后新增）：
+//   1. 只有 status = 'paid'（Stripe 已确认收到款）的订单才能买运单——没付款/已过期/付款失败/已退款
+//      的订单一律拒绝，免得给没收到钱的订单花运费。
+//   2. 买之前先"占位"（label_status 改成 'pending'）：同一张订单被连点两次、或两位管理员同时点，
+//      只有第一个请求能继续买，另一个会被拒绝，不会重复买两张运单。占位超过 10 分钟没结果
+//      （函数中途崩溃之类）会被视为过期，允许重新生成。
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -94,10 +101,23 @@ export default async function handler(req, res) {
       return;
     }
 
+    // 只有已确认收款的订单才能买运单
+    if (order.status !== 'paid') {
+      res.status(409).json({ error: unpaidMessage(order.status) });
+      return;
+    }
+
     // 人工核算运费的订单（购物车里含古董家具），从来没有向 Shippo 询过价，
     // 没有 shippo_rate_id，没法自动生成运单。
     if (order.needs_manual_shipping || !order.shippo_rate_id) {
       res.status(400).json({ error: '这是人工核算运费的订单（通常是含古董家具），不能自动生成运单，请联系顾客另外安排物流。' });
+      return;
+    }
+
+    // 占位：同一时刻只允许一个请求去买这张订单的运单（防止连点/两个人同时点造成重复购买）
+    const claimed = await claimLabelSlot(supabaseUrl, supabaseHeaders, order_id);
+    if (!claimed) {
+      res.status(409).json({ error: '这张订单的运单正在生成中（或刚刚已经生成），请稍等几秒后刷新订单列表再看，不要重复点击。' });
       return;
     }
 
@@ -108,7 +128,9 @@ export default async function handler(req, res) {
     // 尽量找一条跟原来同一家快递、同一个服务等级的新报价，再用新报价去买运单。
     if (!transaction.ok) {
       if (!order.shipping_parcel) {
-        res.status(502).json({ error: `原来的运费报价已经失效，且这笔订单没有保存包裹信息，无法自动重新询价。Shippo 返回：${transaction.error}` });
+        const msg = `原来的运费报价已经失效，且这笔订单没有保存包裹信息，无法自动重新询价。Shippo 返回：${transaction.error}`;
+        await writeLabelError(supabaseUrl, supabaseHeaders, order_id, msg);
+        res.status(502).json({ error: msg });
         return;
       }
       const requote = await requoteAndPurchase(shippoToken, order);
@@ -122,7 +144,8 @@ export default async function handler(req, res) {
 
     const { trackingNumber, trackingUrl, labelUrl, transactionId } = transaction;
 
-    const patchRes = await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(order_id)}`, {
+    // 运单已经买成功（钱已花出去），写回数据库失败的话重试一次再放弃
+    const writeBack = () => fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(order_id)}`, {
       method: 'PATCH',
       headers: { ...supabaseHeaders, Prefer: 'return=minimal' },
       body: JSON.stringify({
@@ -135,6 +158,8 @@ export default async function handler(req, res) {
         label_generated_at: new Date().toISOString()
       })
     });
+    let patchRes = await writeBack();
+    if (!patchRes.ok) patchRes = await writeBack();
     if (!patchRes.ok) {
       const patchErrText = await patchRes.text();
       // 运单已经买成功了（钱已经花出去了），只是写回数据库这一步失败——这种情况必须原样
@@ -148,8 +173,48 @@ export default async function handler(req, res) {
 
     res.status(200).json({ trackingNumber, trackingUrl, labelUrl });
   } catch (err) {
+    // 占位之后才出错的话，把状态复原成 error，否则这张订单会一直显示"生成中"
+    await writeLabelError(supabaseUrl, supabaseHeaders, order_id, '生成运单时出错：' + err.message);
     res.status(500).json({ error: '生成运单时出错：' + err.message });
   }
+}
+
+// 订单状态 → 给管理员看的拒绝原因
+function unpaidMessage(status) {
+  switch (status) {
+    case 'awaiting_payment': return '这张订单还在等待顾客付款，收到款之前不能生成运单。';
+    case 'expired': return '这张订单的付款页已过期，顾客没有付款，不能生成运单。';
+    case 'payment_failed': return '这张订单付款失败，不能生成运单。';
+    case 'cancelled': return '这张订单已取消，不能生成运单。';
+    case 'refunded': return '这张订单已退款，不能生成运单。';
+    case 'pending_test_payment': return '这是旧版"模拟付款"产生的测试订单（没有真实收款），不能生成运单。';
+    default: return `这张订单的状态是"${status || '未知'}"，只有已付款（paid）的订单才能生成运单。`;
+  }
+}
+
+// 占位：把 label_status 抢先改成 'pending'。用最简单的"带条件的更新"保证原子性——
+// 条件不满足（别人已经占了/已经成功）时更新不到任何行，返回空数组，就知道自己没抢到。
+// 依次尝试三种可以占位的情况：从没生成过 / 上次失败 / 上次占位已超过 10 分钟没结果（视为中途崩溃）。
+async function claimLabelSlot(supabaseUrl, supabaseHeaders, orderId) {
+  const now = new Date();
+  const staleBefore = new Date(now.getTime() - 10 * 60 * 1000).toISOString();
+  const base = `${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`;
+  const conditions = [
+    '&label_status=is.null',
+    '&label_status=eq.error',
+    `&label_status=eq.pending&label_generated_at=lt.${encodeURIComponent(staleBefore)}`
+  ];
+  for (const cond of conditions) {
+    const r = await fetch(base + cond, {
+      method: 'PATCH',
+      headers: { ...supabaseHeaders, Prefer: 'return=representation' },
+      body: JSON.stringify({ label_status: 'pending', label_error: null, label_generated_at: now.toISOString() })
+    });
+    if (!r.ok) continue;
+    const rows = await r.json().catch(() => []);
+    if (Array.isArray(rows) && rows.length > 0) return true;
+  }
+  return false;
 }
 
 // 用一条已有的 Shippo 报价 ID 直接购买运单
@@ -238,7 +303,7 @@ async function writeLabelError(supabaseUrl, supabaseHeaders, orderId, errorMsg) 
     await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`, {
       method: 'PATCH',
       headers: { ...supabaseHeaders, Prefer: 'return=minimal' },
-      body: JSON.stringify({ label_status: 'error', label_error: errorMsg })
+      body: JSON.stringify({ label_status: 'error', label_error: errorMsg, label_generated_at: null })
     });
   } catch (_) {
     // 记录失败原因这一步本身失败也无所谓，不影响把原始错误返回给前台
