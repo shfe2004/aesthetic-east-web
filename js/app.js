@@ -101,6 +101,8 @@ const i18n = {
     taxLabel: "Est. Tax (8%):",
     totalLabel: "Total:",
     payBtn: "Continue to Secure Payment",
+    zipSuggestionText: "USPS suggests ZIP code {zip} for this address.",
+    zipSuggestionUse: "Use {zip}",
     payRedirectNote: "You'll be taken to Stripe's secure page to pay. We never see or store your card number.",
     inquireBtn: "Inquire for Quote",
     inquireNote: "Antique furniture is quoted individually (including freight). Email us and we'll reply with a quote and payment link.",
@@ -230,6 +232,8 @@ const i18n = {
     taxLabel: "预估税费 (8%):",
     totalLabel: "总计:",
     payBtn: "前往安全付款",
+    zipSuggestionText: "USPS 建议这个地址的邮编是 {zip}。",
+    zipSuggestionUse: "改用 {zip}",
     payRedirectNote: "点击后将跳转到 Stripe 的安全付款页面完成支付。我们不会接触或保存您的银行卡号。",
     inquireBtn: "咨询报价",
     inquireNote: "古董家具需单独报价（含货运）。请发邮件给我们，我们会回复报价和付款链接。",
@@ -2104,6 +2108,7 @@ async function calculateShipping(isManualClick) {
   const originalBtnText = calcBtn ? calcBtn.innerHTML : '';
   if (calcBtn) { calcBtn.disabled = true; calcBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${calculatingText}`; }
   if (ratesListEl) ratesListEl.innerHTML = '';
+  showZipSuggestion(null);
 
   try {
     const resp = await fetch('/api/shipping-rates', {
@@ -2121,6 +2126,7 @@ async function calculateShipping(isManualClick) {
     }
     currentShippoShipmentId = data.shipmentId;
     renderShippingRates(data.rates);
+    showZipSuggestion(data.suggestedZip || null);
     // 若含古董家具，同时也提示这部分需要人工核算（穿戴甲/亚克力部分已经能自动询价了）
     if (needsManualQuote && manualNoteEl) manualNoteEl.classList.remove('hidden');
 
@@ -2154,6 +2160,24 @@ async function calculateShipping(isManualClick) {
   } finally {
     if (mySeq === shippingCalcSeq && calcBtn) { calcBtn.disabled = false; calcBtn.innerHTML = originalBtnText; }
   }
+}
+
+// USPS 建议的邮编：只在跟顾客填写的不一样时显示一条提示，顾客点"改用"才会替换（并自动重新询价）
+function showZipSuggestion(zip) {
+  const box = document.getElementById('zip-suggestion');
+  if (!box) return;
+  if (!zip) { box.classList.add('hidden'); return; }
+  const L = i18n[currentLang] || i18n.en;
+  document.getElementById('zip-suggestion-text').textContent = (L.zipSuggestionText || 'USPS suggests ZIP code {zip} for this address.').replace('{zip}', zip);
+  const btn = document.getElementById('zip-suggestion-btn');
+  btn.textContent = (L.zipSuggestionUse || 'Use {zip}').replace('{zip}', zip);
+  btn.onclick = function () {
+    const zipEl = document.getElementById('cust-zip');
+    zipEl.value = zip;
+    zipEl.dispatchEvent(new Event('input', { bubbles: true }));
+    box.classList.add('hidden');
+  };
+  box.classList.remove('hidden');
 }
 
 // 自动询价：地址四项（街道/城市/州/邮编）都填写完整后，不用再等顾客去点"计算运费"按钮，
@@ -2796,3 +2820,43 @@ document.addEventListener('keydown', function (e) {
     if (el && !el.classList.contains('hidden')) { order[i][1](); break; }
   }
 });
+
+
+// ===== 输入诊断（仅排查手机输入问题用）=====
+// 只有网址带 ?debuginput=1 时才启用，平时完全不运行。启用后在屏幕底部显示街道输入框收到的每个
+// 输入事件（按键、输入法事件、输入框内容的每次变化；空格用 · 表示），以及是否有脚本改写了输入框内容。
+(function () {
+  try {
+    if (!/[?&]debuginput=1\b/.test(location.search)) return;
+    const box = document.createElement('pre');
+    box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;margin:0;padding:6px 8px;background:rgba(0,0,0,.86);color:#9f9;font:10px/1.3 monospace;z-index:99999;white-space:pre-wrap;pointer-events:none';
+    document.body.appendChild(box);
+    const lines = [];
+    const show = (s) => { lines.push(s); if (lines.length > 60) lines.shift(); box.textContent = lines.join('\n'); box.scrollTop = box.scrollHeight; };
+    const vis = (v) => String(v).replace(/ /g, '·');
+    const t0 = Date.now();
+    const stamp = () => String(Date.now() - t0).padStart(6, ' ');
+    const watched = ['cust-address', 'cust-address2', 'cust-city'];
+    ['keydown', 'beforeinput', 'input', 'compositionstart', 'compositionend', 'focusout'].forEach(type => {
+      document.addEventListener(type, (e) => {
+        const el = e.target;
+        if (!el || !watched.includes(el.id)) return;
+        let extra = '';
+        if (type === 'keydown') extra = `key=${JSON.stringify(e.key)} code=${e.keyCode}`;
+        if (type === 'beforeinput' || type === 'input') extra = `inputType=${e.inputType} data=${JSON.stringify(e.data)} composing=${e.isComposing}`;
+        show(`${stamp()} ${type.padEnd(16)} ${extra} prevented=${e.defaultPrevented} value="${vis(el.value)}"`);
+      }, true);
+    });
+    // 记录脚本对输入框 value 的改写（正常打字不会触发，只有 JS 主动赋值才会）
+    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    Object.defineProperty(HTMLInputElement.prototype, 'value', {
+      configurable: true,
+      get() { return desc.get.call(this); },
+      set(v) {
+        if (watched.includes(this.id)) show(`${stamp()} !! SCRIPT SET value="${vis(v)}" ${(new Error().stack || '').split('\n').slice(2, 4).join(' | ').replace(/\s+/g, ' ')}`);
+        desc.set.call(this, v);
+      }
+    });
+    show('诊断已开启：请在街道输入框里输入 "400 S Monroe St"，然后截图');
+  } catch (e) { /* 诊断失败不影响页面 */ }
+})();

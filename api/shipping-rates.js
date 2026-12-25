@@ -126,7 +126,13 @@ export default async function handler(req, res) {
     // 判断"处理，不弹警告（宁可漏提醒，也不要对系统本来就判断不了的地址乱报错）。
     const addressValidation = (shipment.address_to && shipment.address_to.validation_results) || null;
 
-    res.status(200).json({ shipmentId: shipment.object_id, rates, addressValidation });
+    // USPS 地址校验后，邮编可能被纠正（例如爱达荷州议会大厦：填 83702 → 83720）。只有跟顾客填的
+    // 不一样时才返回，前台据此提示"USPS 建议的邮编"，由顾客自己决定要不要改（不会擅自替顾客改）。
+    const quotedZip5 = String((shipment.address_to && shipment.address_to.zip) || '').slice(0, 5);
+    const inputZip5 = String(addressTo.zip || '').slice(0, 5);
+    const suggestedZip = (/^\d{5}$/.test(quotedZip5) && quotedZip5 !== inputZip5) ? quotedZip5 : null;
+
+    res.status(200).json({ shipmentId: shipment.object_id, rates, addressValidation, suggestedZip });
   } catch (err) {
     res.status(500).json({ error: '调用 Shippo 接口时出错：' + err.message });
   }
