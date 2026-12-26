@@ -168,7 +168,7 @@ export default async function handler(req, res) {
       method: 'PATCH', body: { stripe_session_id: session.id }
     });
 
-    res.status(200).json({ url: session.url, orderId, livemode: !!session.livemode });
+    res.status(200).json({ url: session.url, orderId, sessionId: session.id, livemode: !!session.livemode });
   } catch (err) {
     // 订单已经建好（库存已预留）但后面的步骤失败了：立刻把库存放回去，别让它白白占着
     if (orderCreated && orderId) {

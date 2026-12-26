@@ -2094,6 +2094,7 @@ async function calculateShipping(isManualClick) {
   const calcBtn = document.getElementById('calc-shipping-btn');
 
   const mySeq = ++shippingCalcSeq;
+  if (window.__dbgLog) window.__dbgLog('>> calculateShipping 开始 seq=' + mySeq);
 
   // 购物车里只有古董家具（没有可自动算的穿戴甲/亚克力制品）：不调用询价接口，直接提示人工核算
   if (!parcel) {
@@ -2158,6 +2159,7 @@ async function calculateShipping(isManualClick) {
       alert(i18n[currentLang] ? i18n[currentLang].shippingCalcError : 'Could not get shipping rates. Please check your address and try again.');
     }
   } finally {
+    if (window.__dbgLog) window.__dbgLog('>> calculateShipping 结束 seq=' + mySeq);
     if (mySeq === shippingCalcSeq && calcBtn) { calcBtn.disabled = false; calcBtn.innerHTML = originalBtnText; }
   }
 }
@@ -2191,6 +2193,7 @@ function isTouchPrimaryInput() {
 }
 
 function scheduleAutoCalculateShipping() {
+  if (/[?&]noautoquote=1\b/.test(location.search)) return; // 排查用：网址带 ?noautoquote=1 时完全关闭自动询价
   if (shippingAutoCalcTimer) clearTimeout(shippingAutoCalcTimer);
   shippingAutoCalcTimer = setTimeout(() => {
     const address = document.getElementById('cust-address')?.value.trim();
@@ -2207,6 +2210,7 @@ function scheduleAutoCalculateShipping() {
     const key = `${address}|${address2}|${city}|${state}|${zip}`;
     if (key === lastAutoShippingKey) return; // 跟上次自动算过的地址一样，不用重复调用付费接口
     lastAutoShippingKey = key;
+    if (window.__dbgLog) window.__dbgLog('>> 自动询价触发 (activeElement=#' + (document.activeElement && document.activeElement.id) + ')');
     calculateShipping(false);
   }, 800);
 }
@@ -2517,6 +2521,7 @@ async function processPayment(e) {
 
     if (resp.ok && data.url) {
       persistCart();            // 跳去 Stripe 之前再存一次，顾客取消/点返回时购物袋还在
+      rememberPendingSession(data.sessionId); // 记下付款页会话号：顾客返回时据此立刻作废并放回库存
       redirecting = true;
       window.location.assign(data.url);
       return;
@@ -2636,6 +2641,47 @@ function showSiteNotice(message, kind) {
   } catch (err) {}
 }
 
+// ---- 付款页会话号：顾客在 Stripe 页点返回/后退时，立刻让那张付款页作废、库存放回 ----
+const PENDING_SESSION_KEY = 'ae_pending_session';
+function rememberPendingSession(sessionId) {
+  try { if (sessionId) localStorage.setItem(PENDING_SESSION_KEY, JSON.stringify({ sessionId, at: Date.now() })); } catch (err) {}
+}
+function forgetPendingSession() {
+  try { localStorage.removeItem(PENDING_SESSION_KEY); } catch (err) {}
+}
+async function abandonPendingCheckout() {
+  let rec = null;
+  try { rec = JSON.parse(localStorage.getItem(PENDING_SESSION_KEY) || 'null'); } catch (err) {}
+  if (!rec || !rec.sessionId || Date.now() - (rec.at || 0) > 3 * 3600 * 1000) { forgetPendingSession(); return; }
+  forgetPendingSession();
+  try {
+    const resp = await fetch('/api/cancel-checkout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: rec.sessionId })
+    });
+    const data = await resp.json().catch(() => ({}));
+    // 付款其实已经完成（顾客在返回前一刻付了款）：把确认流程接上，不要让顾客以为没付成
+    if (resp.ok && data.status === 'paid') {
+      window.location.replace(window.location.pathname + '?checkout=success&session_id=' + encodeURIComponent(rec.sessionId));
+      return;
+    }
+    // 库存已放回：刷新商品数据和购物袋库存提示，页面立即显示最新库存
+    const cloudData = await fetchProductsIndependentJoin();
+    if (cloudData) { window.productsData = cloudData; renderPage(); }
+    if (cart.length > 0) refreshCartStockStatus();
+  } catch (err) { /* 失败不影响顾客：付款页最迟约 31 分钟后自动过期并放回库存 */ }
+}
+// 浏览器"后退键"从 Stripe 回来（没有经过取消网址）：同样处理。只在导航类型是后退/前进，
+// 或页面是从缓存恢复时触发，所以另开一个标签页访问网站不会误作废别人正在进行的付款。
+window.addEventListener('pageshow', (e) => {
+  let isBack = !!e.persisted;
+  try { const nav = performance.getEntriesByType('navigation')[0]; if (nav && nav.type === 'back_forward') isBack = true; } catch (err) {}
+  if (isBack && !new URLSearchParams(window.location.search).get('checkout')) {
+    // 等购物袋恢复完（DOMContentLoaded 里的 restoreCart）再处理
+    setTimeout(abandonPendingCheckout, e.persisted ? 0 : 1500);
+  }
+});
+
 // 从 Stripe 付款页跳回来：?checkout=success&session_id=cs_xxx 或 ?checkout=cancelled
 async function handleCheckoutReturn() {
   const params = new URLSearchParams(window.location.search);
@@ -2649,9 +2695,11 @@ async function handleCheckoutReturn() {
   if (flag === 'cancelled') {
     showSiteNotice(L.paymentCancelled, 'info');
     openCartDrawer();
+    abandonPendingCheckout();
     return;
   }
   if (flag !== 'success' || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) return;
+  forgetPendingSession();
 
   // 打开结算弹窗，只显示"正在确认付款"，轮询服务器直到确认收款
   document.getElementById('checkout-form').classList.add('hidden');
@@ -2832,7 +2880,10 @@ document.addEventListener('keydown', function (e) {
     box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;margin:0;padding:6px 8px;background:rgba(0,0,0,.86);color:#9f9;font:10px/1.3 monospace;z-index:99999;white-space:pre-wrap;pointer-events:none';
     document.body.appendChild(box);
     const lines = [];
-    const show = (s) => { lines.push(s); if (lines.length > 60) lines.shift(); box.textContent = lines.join('\n'); box.scrollTop = box.scrollHeight; };
+    const pinned = []; // 监听器注册 / preventDefault 拦截记录：固定显示在面板顶部，不会被后面的日志挤掉
+    const render = () => { box.textContent = (pinned.length ? '== 脚本记录（固定）==\n' + pinned.join('\n') + '\n== 事件时间线 ==\n' : '') + lines.join('\n'); box.scrollTop = box.scrollHeight; };
+    const show = (s) => { lines.push(s); if (lines.length > 40) lines.shift(); render(); };
+    const pin = (s) => { if (pinned.length < 14) { pinned.push(s.length > 260 ? s.slice(0, 260) + '…' : s); render(); } };
     const vis = (v) => String(v).replace(/ /g, '·');
     const t0 = Date.now();
     const stamp = () => String(Date.now() - t0).padStart(6, ' ');
@@ -2857,6 +2908,39 @@ document.addEventListener('keydown', function (e) {
         desc.set.call(this, v);
       }
     });
-    show('诊断已开启：请在街道输入框里输入 "400 S Monroe St"，然后截图');
+    window.__dbgLog = (s) => show(`${stamp()} ${s}`);
+    // 焦点变化、光标变化、结算弹窗里的页面改动（合并成每 150ms 一条，避免刷屏）
+    ['focusin', 'focusout'].forEach(type => document.addEventListener(type, (e) => {
+      show(`${stamp()} ${type.padEnd(16)} #${e.target && (e.target.id || e.target.nodeName)}`);
+    }, true));
+    let lastSel = '';
+    document.addEventListener('selectionchange', () => {
+      const a = document.activeElement;
+      if (!a || !watched.includes(a.id)) return;
+      const s = `sel=${a.selectionStart}-${a.selectionEnd}`;
+      if (s !== lastSel) { lastSel = s; show(`${stamp()} selectionchange   #${a.id} ${s}`); }
+    });
+    try {
+      let muts = 0, mutTargets = {}, mutTimer = null;
+      const mo = new MutationObserver((list) => {
+        list.forEach(m => { muts++; const t = m.target.id || m.target.nodeName; mutTargets[t] = (mutTargets[t] || 0) + 1; });
+        if (!mutTimer) mutTimer = setTimeout(() => {
+          show(`${stamp()} DOM 改动 x${muts}: ${Object.entries(mutTargets).slice(0, 5).map(([k, v]) => k + '×' + v).join(', ')}`);
+          muts = 0; mutTargets = {}; mutTimer = null;
+        }, 150);
+      });
+      const root = document.getElementById('modal-checkout');
+      if (root) mo.observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
+    } catch (e) {}
+    // keydown 之后再读一次 defaultPrevented：捕获阶段当场读到的值，后运行的脚本还没来得及拦截
+    document.addEventListener('keydown', (e) => {
+      if (!e.target || !watched.includes(e.target.id)) return;
+      setTimeout(() => { if (e.key === ' ') show(`${stamp()}   └ 空格 keydown 处理完后 prevented=${e.defaultPrevented}`); }, 0);
+    }, true);
+    // 把页面最早期记录的"谁注册了键盘监听 / 谁拦截了按键"实时打印出来
+    let shownDbg = 0;
+    const flushDbg = () => { const b = window.__dbg || []; while (shownDbg < b.length) pin(`${stamp()} ${b[shownDbg++]}`); };
+    flushDbg(); setInterval(flushDbg, 200);
+    show('诊断已开启：请在街道输入框里输入 "400 S Monroe St"（单词之间可以停顿一下），然后截图');
   } catch (e) { /* 诊断失败不影响页面 */ }
 })();
