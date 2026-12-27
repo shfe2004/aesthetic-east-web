@@ -29,6 +29,8 @@
 //      只有第一个请求能继续买，另一个会被拒绝，不会重复买两张运单。占位超过 10 分钟没结果
 //      （函数中途崩溃之类）会被视为过期，允许重新生成。
 
+import { sendOrderEmail } from './_lib/email.js';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
@@ -171,7 +173,9 @@ export default async function handler(req, res) {
       return;
     }
 
-    res.status(200).json({ trackingNumber, trackingUrl, labelUrl });
+    // 运单信息已写回：给顾客发"已发货"邮件（尽力而为，失败不影响运单；后台可手动重发）
+    const shippedEmail = await sendOrderEmail(order_id, 'shipped').catch(() => ({ status: 'failed' }));
+    res.status(200).json({ trackingNumber, trackingUrl, labelUrl, shippedEmail: shippedEmail.status });
   } catch (err) {
     // 占位之后才出错的话，把状态复原成 error，否则这张订单会一直显示"生成中"
     await writeLabelError(supabaseUrl, supabaseHeaders, order_id, '生成运单时出错：' + err.message);

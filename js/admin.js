@@ -121,6 +121,18 @@ const ADMIN_I18N = {
     orderStatus_paid: "Paid", orderStatus_awaiting_payment: "Awaiting payment", orderStatus_expired: "Expired",
     orderStatus_payment_failed: "Payment failed", orderStatus_cancelled: "Cancelled", orderStatus_refunded: "Refunded",
     orderStatus_pending_test_payment: "Simulated (legacy)", orderStatus_shipped: "Shipped",
+    shippedEmailFailedNote: "The shipping notice email could not be sent to the customer. Open the order details to resend it.",
+    refundBtn: "Refund", refundTitlePrefix: "Refund order ", refundAmountLabel: "Refund amount (USD)",
+    refundRemainingHint: "Refundable now: ${amt} (order total ${total}, already refunded ${done}). Leave as is to refund everything left.",
+    refundRestockLabel: "Put the items back into stock", refundRestockHint: "Tick this only if the goods will NOT be shipped / are coming back. It can be done only once per order.",
+    refundReasonLabel: "Internal note (optional, not shown to the customer)", refundConfirmBtn: "Issue refund", refundCancelBtn: "Cancel",
+    refundConfirmPrompt: "Refund ${amt} to the customer's card for order {id}? This cannot be undone.", refundWorking: "Refunding…",
+    refundDoneMsg: "Refund issued: ${amt}.", refundFailedPrefix: "Refund failed: ", refundBadAmount: "Please enter a valid amount.",
+    refundedPartialNote: "Refunded ${amt} so far", emailsTitle: "Emails to customer", emailsNone: "No emails recorded yet.",
+    emailKind_confirmation: "Order confirmation", emailKind_shipped: "Shipping notice", emailKind_refund: "Refund notice",
+    emailStatus_sent: "Sent", emailStatus_failed: "Failed", emailStatus_sending: "Sending…", emailResendBtn: "Resend", emailSendBtn: "Send now",
+    emailResendConfirm: "Send this email to the customer again?", emailResentMsg: "Email sent.", emailResendFailedPrefix: "Could not send: ",
+    refundsTitle: "Refunds on this order",
     labelNeedsPaid: "Label available after payment is confirmed",
     paymentReviewNoteLabel: "Needs review: ",
     refreshBtn: "Refresh",
@@ -559,6 +571,18 @@ const ADMIN_I18N = {
     orderStatus_paid: "已付款", orderStatus_awaiting_payment: "等待付款", orderStatus_expired: "已过期",
     orderStatus_payment_failed: "付款失败", orderStatus_cancelled: "已取消", orderStatus_refunded: "已退款",
     orderStatus_pending_test_payment: "模拟订单（旧）", orderStatus_shipped: "已发货",
+    shippedEmailFailedNote: "运单已生成，但给顾客的发货通知邮件没有发出去。可以到订单明细里点“重发”。",
+    refundBtn: "退款", refundTitlePrefix: "退款：订单 ",refundAmountLabel: "退款金额（美元）",
+    refundRemainingHint: "目前最多可退：${amt}（订单总额 ${total}，已退 ${done}）。不改动就是把剩余的全部退掉。",
+    refundRestockLabel: "把商品放回库存", refundRestockHint: "只有货不会寄出 / 货已退回时才勾选。每张订单只能放回一次库存。",
+    refundReasonLabel: "内部备注（选填，顾客看不到）", refundConfirmBtn: "确认退款", refundCancelBtn: "取消",
+    refundConfirmPrompt: "确定把 ${amt} 退回顾客的支付卡（订单 {id}）吗？退款发出后无法撤销。", refundWorking: "退款中…",
+    refundDoneMsg: "退款已发出：${amt}。", refundFailedPrefix: "退款失败：", refundBadAmount: "请输入正确的金额。",
+    refundedPartialNote: "已退 ${amt}", emailsTitle: "发给顾客的邮件", emailsNone: "还没有邮件记录。",
+    emailKind_confirmation: "订单确认", emailKind_shipped: "发货通知", emailKind_refund: "退款通知",
+    emailStatus_sent: "已发送", emailStatus_failed: "发送失败", emailStatus_sending: "发送中…", emailResendBtn: "重发", emailSendBtn: "立即发送",
+    emailResendConfirm: "确定再给顾客发一次这封邮件吗？", emailResentMsg: "邮件已发送。", emailResendFailedPrefix: "没有发送：",
+    refundsTitle: "这张订单的退款记录",
     labelNeedsPaid: "确认收款后才能生成运单",
     paymentReviewNoteLabel: "需人工核对：",
     refreshBtn: "刷新",
@@ -4102,16 +4126,17 @@ async function loadAdminOrders() {
       const addr = [o.address, o.address2, o.city, o.state, o.zip].filter(Boolean).join(', ');
       return `
         <tr class="border-b hover:bg-gray-50">
-          <td class="p-3 font-mono text-xs text-amber-900 font-bold" data-label="${t('thOrderId')}">${o.id}</td>
-          <td class="p-3 text-gray-900" data-label="${t('thCustomer')}">${o.first_name || ''} ${o.last_name || ''}</td>
-          <td class="p-3 text-xs text-gray-600" data-label="${t('thContact')}">${o.email || ''}<br>${o.phone || ''}</td>
-          <td class="p-3 text-xs text-gray-600" data-label="${t('thAddress')}">${addr}</td>
+          <td class="p-3 font-mono text-xs text-amber-900 font-bold" data-label="${t('thOrderId')}">${escapeHtmlAttr(o.id)}</td>
+          <td class="p-3 text-gray-900" data-label="${t('thCustomer')}">${escapeHtmlAttr(o.first_name)} ${escapeHtmlAttr(o.last_name)}</td>
+          <td class="p-3 text-xs text-gray-600" data-label="${t('thContact')}">${escapeHtmlAttr(o.email)}<br>${escapeHtmlAttr(o.phone)}</td>
+          <td class="p-3 text-xs text-gray-600" data-label="${t('thAddress')}">${escapeHtmlAttr(addr)}</td>
           <td class="p-3 text-amber-800 font-bold" data-label="${t('thAmount')}">$${parseFloat(o.total || 0).toFixed(2)}</td>
           <td class="p-3" data-label="${t('thStatus')}">${buildOrderStatusBadgeHtml(o)}</td>
           <td class="p-3" data-label="${t('thShippingLabel')}">${buildShippingLabelCellHtml(o)}</td>
           <td class="p-3 text-xs text-gray-500" data-label="${t('thOrderTime')}">${created}</td>
           <td class="p-3" data-label="${t('thAction')}">
-            <button onclick="openOrderItemsModal('${o.id}')" class="text-amber-800 hover:text-amber-900 text-xs font-semibold">${t('viewDetailsBtn')}</button>
+            <button onclick="openOrderItemsModal('${escapeHtmlAttr(o.id)}')" class="text-amber-800 hover:text-amber-900 text-xs font-semibold">${t('viewDetailsBtn')}</button>
+            ${o.status === 'paid' ? `<br><button onclick="openRefundModal('${escapeHtmlAttr(o.id)}')" class="text-xs font-semibold" style="color:#b91c1c;margin-top:6px;">${t('refundBtn')}</button>` : ''}
           </td>
         </tr>
       `;
@@ -4371,7 +4396,9 @@ function buildOrderStatusBadgeHtml(o) {
   const text = (label && label !== 'orderStatus_' + status) ? label : status;
   const note = o.payment_review_note
     ? `<div class="text-[11px]" style="color:#b91c1c;margin-top:4px;max-width:220px">⚠ ${t('paymentReviewNoteLabel')}${escapeHtmlAttr(o.payment_review_note)}</div>` : '';
-  return `<span class="px-2 py-0.5 rounded text-xs" style="background:${bg};color:${fg}">${escapeHtmlAttr(text)}</span>${note}`;
+  const partial = (status === 'paid' && Number(o.refunded_cents) > 0)
+    ? `<div class="text-[11px]" style="color:#5b21b6;margin-top:4px;">${t('refundedPartialNote').replace('${amt}', '$' + (Number(o.refunded_cents) / 100).toFixed(2))}</div>` : '';
+  return `<span class="px-2 py-0.5 rounded text-xs" style="background:${bg};color:${fg}">${escapeHtmlAttr(text)}</span>${partial}${note}`;
 }
 
 function buildShippingLabelCellHtml(o) {
@@ -4445,7 +4472,7 @@ async function generateShippingLabel(orderId) {
       // 不能让管理员以为没成功又点一次重复购买。
       alert(`${t('labelGeneratedMsg')}\n${t('trackingNumberLabel')}${data.trackingNumber}\n\n⚠️ ${data.warning}`);
     } else if (!data.alreadyGenerated) {
-      alert(`${t('labelGeneratedMsg')}\n${t('trackingNumberLabel')}${data.trackingNumber}`);
+      alert(`${t('labelGeneratedMsg')}\n${t('trackingNumberLabel')}${data.trackingNumber}` + (data.shippedEmail === 'failed' ? `\n\n⚠️ ${t('shippedEmailFailedNote')}` : ''));
     }
     logAdminActivity('shipping_label_generate', `order: ${orderId}, tracking: ${data.trackingNumber}`);
     await loadAdminOrders();
@@ -4455,6 +4482,138 @@ async function generateShippingLabel(orderId) {
     await loadAdminOrders(); // 重新加载一次，让按钮恢复成"重试"状态（后端已经把失败原因写回订单了）
   } finally {
     if (btn && document.body.contains(btn)) { btn.disabled = false; btn.innerText = originalText; }
+  }
+}
+
+// ---- 邮件记录 / 退款记录（订单明细弹窗里）----
+async function adminAccessToken() {
+  const { data } = await supabaseClient.auth.getSession();
+  return data && data.session ? data.session.access_token : null;
+}
+
+async function renderOrderEmailsAndRefunds(orderId) {
+  const box = document.getElementById('order-emails-box');
+  if (!box) return;
+  try {
+    const [em, rf] = await Promise.all([
+      supabaseClient.from('order_emails').select('*').eq('order_id', orderId).order('created_at', { ascending: true }),
+      supabaseClient.from('order_refunds').select('*').eq('order_id', orderId).order('created_at', { ascending: true })
+    ]);
+    const emails = (em && em.data) || [];
+    const refunds = (rf && rf.data) || [];
+    const order = (lastLoadedOrders || []).find(o => o.id === orderId) || {};
+    const colors = { sent: '#166534', failed: '#b91c1c', sending: '#854d0e' };
+    // 已付款订单但还没有确认邮件记录：给一个"立即发送"
+    const rows = emails.slice();
+    if (['paid', 'refunded'].includes(order.status) && !emails.some(e => e.kind === 'confirmation')) rows.unshift({ kind: 'confirmation', ref: '', status: null });
+    if (order.tracking_number && order.label_status === 'success' && !emails.some(e => e.kind === 'shipped')) rows.push({ kind: 'shipped', ref: '', status: null });
+    const emailHtml = rows.length ? rows.map(e => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f3f4f6;font-size:12px;">
+        <div>
+          <b>${escapeHtmlAttr(t('emailKind_' + e.kind))}</b>
+          <span style="color:${colors[e.status] || '#6b7280'};margin-left:6px;">${e.status ? escapeHtmlAttr(t('emailStatus_' + e.status)) : '—'}</span>
+          ${e.updated_at ? `<div style="color:#9ca3af;font-size:11px;">${escapeHtmlAttr(new Date(e.updated_at).toLocaleString())}${e.to_email ? ' → ' + escapeHtmlAttr(e.to_email) : ''}</div>` : ''}
+          ${e.status === 'failed' && e.error ? `<div style="color:#b91c1c;font-size:11px;">${escapeHtmlAttr(e.error)}</div>` : ''}
+        </div>
+        <button onclick="resendOrderEmail('${escapeHtmlAttr(orderId)}','${e.kind}','${escapeHtmlAttr(e.ref || '')}',${e.status === 'sent' ? 'true' : 'false'})" style="white-space:nowrap;padding:4px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:12px;font-weight:600;">${e.status ? t('emailResendBtn') : t('emailSendBtn')}</button>
+      </div>`).join('') : `<p style="color:#9ca3af;font-size:12px;">${t('emailsNone')}</p>`;
+    const refundHtml = refunds.length ? `
+      <h4 style="font-size:12px;font-weight:700;margin:14px 0 4px;">${t('refundsTitle')}</h4>` + refunds.map(r => `
+      <div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:#4b5563;">
+        <span>${escapeHtmlAttr(new Date(r.created_at).toLocaleString())}${r.restocked ? ' · ↩ stock' : ''}${r.reason ? ' · ' + escapeHtmlAttr(r.reason) : ''}</span>
+        <b>-$${(r.amount_cents / 100).toFixed(2)}</b>
+      </div>`).join('') : '';
+    box.innerHTML = `<h4 style="font-size:12px;font-weight:700;margin:14px 0 4px;">${t('emailsTitle')}</h4>${emailHtml}${refundHtml}`;
+  } catch (err) {
+    console.error('加载邮件/退款记录失败:', err);
+    box.innerHTML = '';
+  }
+}
+
+async function resendOrderEmail(orderId, kind, ref, alreadySent) {
+  if (alreadySent && !confirm(t('emailResendConfirm'))) return;
+  try {
+    const token = await adminAccessToken();
+    if (!token) { alert(t('operationFailed') + t('needLoginForLabel')); return; }
+    const resp = await fetch('/api/resend-order-email', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ order_id: orderId, kind, ref: ref || undefined })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error((data && data.error) || 'HTTP ' + resp.status);
+    alert(t('emailResentMsg'));
+    logAdminActivity('order_email_resend', `order: ${orderId}, kind: ${kind}`);
+  } catch (err) {
+    alert(t('emailResendFailedPrefix') + err.message);
+  }
+  renderOrderEmailsAndRefunds(orderId);
+}
+
+// ---- 退款弹窗 ----
+function openRefundModal(orderId) {
+  const o = (lastLoadedOrders || []).find(x => x.id === orderId);
+  if (!o) return;
+  const totalC = Math.round(Number(o.total || 0) * 100);
+  const doneC = Number(o.refunded_cents || 0);
+  const remain = (totalC - doneC) / 100;
+  const hasLabel = !!(o.tracking_number && o.label_status === 'success');
+  let modal = document.getElementById('modal-refund');
+  if (modal) modal.remove();
+  modal = document.createElement('div');
+  modal.id = 'modal-refund';
+  modal.className = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+  const money = n => '$' + Number(n).toFixed(2);
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-base font-bold text-gray-900">${t('refundTitlePrefix')}<span class="text-amber-800 font-mono">${escapeHtmlAttr(orderId)}</span></h3>
+        <button onclick="closeRefundModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <p style="font-size:12px;color:#6b7280;line-height:1.5;">${escapeHtmlAttr(t('refundRemainingHint').replace('${amt}', money(remain)).replace('${total}', money(totalC / 100)).replace('${done}', money(doneC / 100)))}</p>
+      <label style="display:block;font-size:12px;font-weight:600;">${t('refundAmountLabel')}
+        <input id="refund-amount" type="number" inputmode="decimal" step="0.01" min="0.01" max="${remain.toFixed(2)}" value="${remain.toFixed(2)}" style="display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;">
+      </label>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;">
+        <input id="refund-restock" type="checkbox" ${hasLabel ? '' : 'checked'} style="margin-top:3px;width:18px;height:18px;">
+        <span><b>${t('refundRestockLabel')}</b><br><span style="font-size:11px;color:#6b7280;">${t('refundRestockHint')}</span></span>
+      </label>
+      <label style="display:block;font-size:12px;font-weight:600;">${t('refundReasonLabel')}
+        <input id="refund-reason" type="text" maxlength="200" style="display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;">
+      </label>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button onclick="closeRefundModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100">${t('refundCancelBtn')}</button>
+        <button id="refund-submit" onclick="submitRefund('${escapeHtmlAttr(orderId)}')" style="padding:8px 16px;border-radius:12px;font-size:12px;font-weight:700;background:#b91c1c;color:#fff;">${t('refundConfirmBtn')}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+}
+function closeRefundModal() { document.getElementById('modal-refund')?.remove(); }
+
+async function submitRefund(orderId) {
+  const amount = parseFloat(document.getElementById('refund-amount').value);
+  const restock = !!document.getElementById('refund-restock').checked;
+  const reason = document.getElementById('refund-reason').value.trim();
+  if (!(amount > 0)) { alert(t('refundBadAmount')); return; }
+  if (!confirm(t('refundConfirmPrompt').replace('${amt}', '$' + amount.toFixed(2)).replace('{id}', orderId))) return;
+  const btn = document.getElementById('refund-submit');
+  const original = btn.innerText;
+  btn.disabled = true; btn.innerText = t('refundWorking');
+  try {
+    const token = await adminAccessToken();
+    if (!token) { alert(t('operationFailed') + t('needLoginForLabel')); return; }
+    const resp = await fetch('/api/refund-order', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ order_id: orderId, amount, restock, reason })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error((data && data.error) || 'HTTP ' + resp.status);
+    logAdminActivity('order_refund', `order: ${orderId}, amount: ${amount.toFixed(2)}, restock: ${restock}`);
+    closeRefundModal();
+    alert(t('refundDoneMsg').replace('${amt}', '$' + Number(data.amount).toFixed(2)) + ((data.warnings && data.warnings.length) ? '\n\n⚠️ ' + data.warnings.join('\n⚠️ ') : ''));
+    await loadAdminOrders();
+  } catch (err) {
+    alert(t('refundFailedPrefix') + err.message);
+    if (btn && document.body.contains(btn)) { btn.disabled = false; btn.innerText = original; }
   }
 }
 
@@ -4493,7 +4652,8 @@ async function openOrderItemsModal(orderId) {
     if (error) throw error;
 
     if (!items || items.length === 0) {
-      body.innerHTML = `<p class="text-gray-400 text-xs">${t('noOrderItems')}</p>`;
+      body.innerHTML = `<p class="text-gray-400 text-xs">${t('noOrderItems')}</p><div id="order-emails-box"></div>`;
+      renderOrderEmailsAndRefunds(orderId);
       return;
     }
 
@@ -4520,15 +4680,16 @@ async function openOrderItemsModal(orderId) {
       return `
       <div class="flex items-center justify-between border-b pb-2">
         <div>
-          <div class="font-medium text-gray-900">${it.title}</div>
-          <div class="text-xs text-gray-500">${[it.variant_shape, it.variant_size].filter(Boolean).join(' / ')} × ${it.qty}</div>
-          <div class="text-[11px] text-gray-400 font-mono mt-0.5">${t('orderItemIdLabel')}${it.product_id || '-'}</div>
+          <div class="font-medium text-gray-900">${escapeHtmlAttr(it.title)}</div>
+          <div class="text-xs text-gray-500">${escapeHtmlAttr([it.variant_shape, it.variant_size].filter(Boolean).join(' / '))} × ${escapeHtmlAttr(it.qty)}</div>
+          <div class="text-[11px] text-gray-400 font-mono mt-0.5">${t('orderItemIdLabel')}${escapeHtmlAttr(it.product_id || '-')}</div>
           <div class="text-[11px] mt-0.5 font-semibold ${hasLocation ? 'text-blue-700' : 'text-gray-400'}">${hasLocation ? '📍 ' : ''}${locationText}</div>
         </div>
         <div class="font-bold text-amber-800">$${(parseFloat(it.unit_price) * it.qty).toFixed(2)}</div>
       </div>
     `;
-    }).join('');
+    }).join('') + '<div id="order-emails-box"></div>';
+    renderOrderEmailsAndRefunds(orderId);
 
   } catch (err) {
     console.error("加载订单明细失败:", err);

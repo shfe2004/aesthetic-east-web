@@ -13,6 +13,7 @@
 
 import crypto from 'node:crypto';
 import { sendOrderNotification, sendOwnerAlert } from './notify.js';
+import { sendOrderEmail } from './email.js';
 
 // ---------------------------------------------------------------------------
 // Supabase（用 REST 接口 + 服务角色密钥，不依赖任何 npm 包）
@@ -310,6 +311,9 @@ export async function fulfillPaidSession(session) {
     ).catch(() => {});
     return { ok: false, reason: result && result.reason };
   }
+
+  // 确认邮件：重复调用是安全的（已发送过的会自动跳过；上次发送失败的会借这次机会重试）
+  await sendOrderEmail(orderId, 'confirmation').catch(err => console.error('确认邮件出错:', err));
 
   if (!result.already) {
     await sendOrderNotification(orderId).catch(err => console.error('订单通知失败:', err));
