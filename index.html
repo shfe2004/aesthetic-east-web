@@ -111,7 +111,6 @@
       #modal-checkout input, #modal-checkout select { font-size: 16px; min-height: 44px; }
     }
     @media (max-width: 420px) {
-      .ae-admin-label { display: none; }
     }
   </style>
 </head>
@@ -131,10 +130,7 @@
       </a>
 
       <div class="flex items-center gap-3">
-        <!-- 管理后台入口 -->
-        <a href="admin.html" class="text-xs font-semibold text-amber-800 hover:text-amber-900 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200 transition-colors flex items-center gap-1.5 shadow-sm">
-          <i class="fa-solid fa-gear"></i> <span class="ae-admin-label" data-i18n="adminBtn">管理后台</span>
-        </a>
+        <!-- 管理后台入口已移除：后台直接访问 /admin.html（不对顾客展示）-->
 
         <!-- 语言切换按钮 -->
         <button onclick="toggleLanguage()" class="text-xs font-bold text-stone-600 hover:text-stone-900 border border-stone-300 rounded-full px-3 py-1.5 flex items-center gap-1.5 transition-colors bg-white shadow-sm">

@@ -20,6 +20,7 @@ const ADMIN_I18N = {
     adminPanelSubtitle: "Auto-generated IDs · Dynamic site content · Cloud sync",
     previewFrontendLink: "Preview Storefront ↗",
     adminManualBtn: "Manual",
+    navOrders: "Orders", navProducts: "Products", navCatalog: "Categories & pricing", navSettings: "Site settings", navData: "Data & logs", navAdmins: "Admins",
     siteConfigSectionTitle: "🌐 Global Site Settings",
     logoLabel: "Brand Name (Logo Text)",
     bannerLabel: "Sticky Top Announcement",
@@ -470,6 +471,7 @@ const ADMIN_I18N = {
     adminPanelSubtitle: "自动生成编码 · 站点文案动态配置 · 云端同步",
     previewFrontendLink: "预览前台 ↗",
     adminManualBtn: "操作手册",
+    navOrders: "订单", navProducts: "商品", navCatalog: "分类与定价", navSettings: "站点设置", navData: "数据与日志", navAdmins: "管理员",
     siteConfigSectionTitle: "🌐 网站全局信息配置",
     logoLabel: "品牌名称 (Logo Text)",
     bannerLabel: "顶部固定促销横幅 (Sticky Announcement)",
@@ -1121,6 +1123,42 @@ async function loadMyAdminProfile() {
   }
 }
 
+
+// ===================== 后台分区导航（hash 路由）=====================
+// 每个分区包含哪些功能卡片（id 规则同权限）。卡片是否有权限由 applyAdminPermissionGating 用 .hidden 控制，
+// 这里只用另一个类 .ae-view-off 控制"当前不在这个分区"，两者互不干扰。
+const ADMIN_VIEWS = {
+  orders:   ["admin-section-manage_orders"],
+  products: ["admin-section-manage_products", "admin-section-manage_products_list"],
+  catalog:  ["admin-section-manage_categories", "admin-section-manage_tiered_pricing_groups"],
+  settings: ["admin-section-manage_site_config", "admin-section-manage_tryon_calib"],
+  data:     ["admin-section-view_stats", "admin-section-view_activity_log"],
+  admins:   ["admin-section-manage_admins"]
+};
+function adminViewAvailable(view) {
+  return (ADMIN_VIEWS[view] || []).some(id => {
+    const el = document.getElementById(id);
+    return el && !el.classList.contains("hidden");
+  });
+}
+function showAdminView(view) {
+  const avail = Object.keys(ADMIN_VIEWS).filter(adminViewAvailable);
+  const navEl = document.getElementById("ae-admin-nav"); if (navEl) navEl.style.display = avail.length ? "" : "none";
+  if (!avail.length) return;
+  if (!view || !avail.includes(view)) view = avail[0];
+  Object.entries(ADMIN_VIEWS).forEach(([v, ids]) => {
+    ids.forEach(id => document.getElementById(id)?.classList.toggle("ae-view-off", v !== view));
+  });
+  document.querySelectorAll("#ae-admin-nav a").forEach(a => {
+    const v = a.dataset.view;
+    a.style.display = avail.includes(v) ? "" : "none";
+    a.classList.toggle("active", v === view);
+  });
+  window.scrollTo(0, 0);
+}
+function currentAdminViewFromHash() { return (location.hash || "").replace("#", ""); }
+window.addEventListener("hashchange", () => showAdminView(currentAdminViewFromHash()));
+
 function applyAdminPermissionGating() {
   const noPermBanner = document.getElementById("admin-no-permission-banner");
   if (noPermBanner) noPermBanner.remove();
@@ -1132,6 +1170,7 @@ function applyAdminPermissionGating() {
       document.querySelector(sel)?.classList.add("hidden");
     });
     document.getElementById("admin-section-manage_admins")?.classList.add("hidden");
+    const navEl = document.getElementById("ae-admin-nav"); if (navEl) navEl.style.display = "none";
     const banner = document.createElement("div");
     banner.id = "admin-no-permission-banner";
     banner.className = "bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm mb-4";
@@ -1153,6 +1192,7 @@ function applyAdminPermissionGating() {
   // "管理员账号管理"这张卡片只有超级管理员才能看到——这不是 7 个勾选权限里的一个，
   // 普通管理员即使理论上被勾了全部 7 项，也不能管理其他管理员账号（只有超级管理员能）。
   document.getElementById("admin-section-manage_admins")?.classList.toggle("hidden", !currentAdminIsSuper);
+  showAdminView(currentAdminViewFromHash());
 }
 
 // ===================== 管理员账号管理（仅超级管理员可见）=====================
