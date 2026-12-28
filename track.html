@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Track your order</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f1ea; color: #1c1917; font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.5; }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 14px; }
+    .brand { font-weight: 700; letter-spacing: .5px; color: #7c2d12; text-decoration: none; font-size: 18px; }
+    .back { font-size: 13px; color: #57534e; text-decoration: none; }
+    .card { background: #fff; border: 1px solid #e7e0d5; border-radius: 14px; padding: 22px 20px; margin-bottom: 14px; }
+    h1 { font-size: 21px; margin: 0 0 6px; }
+    .sub { font-size: 14px; color: #57534e; margin: 0 0 16px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #57534e; margin: 12px 0 4px; }
+    input { width: 100%; padding: 12px 14px; font-size: 16px; border: 1px solid #d6d3d1; border-radius: 10px; background: #fff; color: #1c1917; }
+    input:focus { outline: 2px solid #7c2d12; outline-offset: 1px; border-color: #7c2d12; }
+    button.primary { width: 100%; margin-top: 16px; padding: 13px; font-size: 16px; font-weight: 600; color: #fff; background: #7c2d12; border: 0; border-radius: 12px; cursor: pointer; min-height: 48px; }
+    button.primary:disabled { opacity: .6; cursor: default; }
+    .err { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 14px; }
+    .hint { font-size: 12px; color: #78716c; margin-top: 10px; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .b-ok { background: #dcfce7; color: #166534; } .b-wait { background: #fef9c3; color: #854d0e; }
+    .b-bad { background: #f3f4f6; color: #4b5563; } .b-ref { background: #ede9fe; color: #5b21b6; }
+    .steps { display: flex; margin: 18px 0 6px; }
+    .step { flex: 1; text-align: center; font-size: 12px; color: #a8a29e; position: relative; }
+    .step .dot { width: 22px; height: 22px; border-radius: 50%; background: #e7e5e4; margin: 0 auto 6px; position: relative; z-index: 1; }
+    .step.done { color: #1c1917; font-weight: 600; } .step.done .dot { background: #7c2d12; }
+    .step:not(:last-child)::after { content: ""; position: absolute; top: 10px; left: 50%; width: 100%; height: 2px; background: #e7e5e4; }
+    .step.done:not(:last-child).next-done::after { background: #7c2d12; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 7px 0; font-size: 14px; vertical-align: top; }
+    td.r { text-align: right; white-space: nowrap; padding-left: 10px; }
+    .muted { color: #78716c; font-size: 12px; }
+    .line td { border-bottom: 1px solid #f0ebe3; }
+    .tot td { color: #57534e; font-size: 13px; } .tot.grand td { color: #1c1917; font-weight: 700; font-size: 15px; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
+    a.btn { display: inline-block; margin-top: 8px; padding: 11px 18px; background: #7c2d12; color: #fff; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 14px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: #78716c; margin: 0 0 8px; }
+    .foot { font-size: 12px; color: #78716c; text-align: center; padding-top: 6px; }
+    .foot a { color: #7c2d12; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="brand" href="/" id="brand">Huahua Art</a><a class="back" href="/">← Back to shop</a></div>
+
+  <div class="card" id="form-card">
+    <h1>Track your order</h1>
+    <p class="sub">Enter your Order ID and the email address you used at checkout.</p>
+    <form id="lookup-form" novalidate>
+      <label for="order-id">Order ID</label>
+      <input id="order-id" name="order" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ORD-XXXXXXXX-XXXXXX">
+      <label for="order-email">Email</label>
+      <input id="order-email" name="email" type="email" inputmode="email" autocapitalize="off" autocomplete="email" autocorrect="off" spellcheck="false" placeholder="you@example.com">
+      <button class="primary" id="go" type="submit">Look up order</button>
+      <div class="err hidden" id="err" role="alert"></div>
+      <p class="hint">Your Order ID is in the confirmation email we sent you.</p>
+    </form>
+  </div>
+
+  <div id="result" class="hidden"></div>
+
+  <p class="foot">Need help? Email <a href="mailto:support@huahua-art.com">support@huahua-art.com</a> with your Order ID.</p>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('lookup-form');
+  var errBox = document.getElementById('err');
+  var go = document.getElementById('go');
+  var result = document.getElementById('result');
+  var idInput = document.getElementById('order-id');
+  var emailInput = document.getElementById('order-email');
+
+  function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function money(n) { return '$' + Number(n || 0).toFixed(2); }
+
+  try { var pre = new URLSearchParams(location.search).get('order'); if (pre) idInput.value = String(pre).slice(0, 40); } catch (e) {}
+  if (idInput.value) emailInput.focus();
+
+  function showError(msg) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
+
+  function render(o) {
+    var code = o.stage.code;
+    var badge = { shipped: 'b-ok', preparing: 'b-ok', awaiting_payment: 'b-wait', refunded: 'b-ref' }[code] || 'b-bad';
+    var showSteps = (code === 'preparing' || code === 'shipped');
+    var steps = '';
+    if (showSteps) {
+      steps = '<div class="steps">' +
+        '<div class="step done next-done"><div class="dot"></div>Order placed</div>' +
+        '<div class="step done ' + (code === 'shipped' ? 'next-done' : '') + '"><div class="dot"></div>Preparing</div>' +
+        '<div class="step ' + (code === 'shipped' ? 'done' : '') + '"><div class="dot"></div>Shipped</div></div>';
+    }
+    var tracking = '';
+    if (o.tracking) {
+      tracking = '<div class="card"><h2>Shipping</h2>' +
+        (o.tracking.carrier ? '<div class="muted">Carrier</div><div>' + esc(o.tracking.carrier) + '</div>' : '') +
+        '<div class="muted" style="margin-top:8px;">Tracking number</div><div class="mono">' + esc(o.tracking.number) + '</div>' +
+        (o.tracking.url ? '<a class="btn" href="' + esc(o.tracking.url) + '" target="_blank" rel="noopener">Track your package</a>' : '') +
+        '<p class="muted" style="margin:10px 0 0;">Tracking can take up to 24 hours to show movement after the carrier first scans the package.</p></div>';
+    }
+    var rows = (o.items || []).map(function (it) {
+      return '<tr class="line"><td>' + esc(it.title) + (it.variant ? '<div class="muted">' + esc(it.variant) + '</div>' : '') + '</td>' +
+        '<td class="r muted">× ' + esc(it.qty) + '</td><td class="r">' + money(it.unitPrice * it.qty) + '</td></tr>';
+    }).join('');
+    var t = o.totals;
+    var refunded = t.refunded > 0 ? '<tr class="tot"><td>Refunded</td><td class="r">-' + money(t.refunded) + '</td></tr>' : '';
+    var date = o.createdAt ? new Date(o.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+    result.innerHTML =
+      '<div class="card"><div class="muted">Order <span class="mono">' + esc(o.id) + '</span>' + (date ? ' · placed ' + esc(date) : '') + '</div>' +
+      '<div style="margin:10px 0 4px;"><span class="badge ' + badge + '">' + esc(o.stage.label) + '</span></div>' +
+      '<p class="sub" style="margin:8px 0 0;">' + esc(o.stage.detail) + '</p>' + steps + '</div>' +
+      tracking +
+      '<div class="card"><h2>Items</h2><table>' + rows + '</table>' +
+      '<table style="margin-top:8px;"><tr class="tot"><td>Subtotal</td><td class="r">' + money(t.subtotal) + '</td></tr>' +
+      '<tr class="tot"><td>Sales tax</td><td class="r">' + money(t.tax) + '</td></tr>' +
+      '<tr class="tot"><td>Shipping</td><td class="r">' + (t.shipping === 0 ? 'Free' : money(t.shipping)) + '</td></tr>' +
+      '<tr class="tot grand"><td>Total</td><td class="r">' + money(t.total) + '</td></tr>' + refunded + '</table>' +
+      ((o.shipTo.city || o.shipTo.state) ? '<p class="muted" style="margin:12px 0 0;">Shipping to ' + esc([o.shipTo.city, o.shipTo.state].filter(Boolean).join(', ')) + (o.shipTo.zip ? ' ' + esc(o.shipTo.zip) : '') + '</p>' : '') +
+      '</div>' +
+      '<div style="text-align:center;margin-bottom:6px;"><a href="" id="again" class="back" style="color:#7c2d12;">Look up another order</a></div>';
+    result.classList.remove('hidden');
+    document.getElementById('form-card').classList.add('hidden');
+    document.getElementById('again').addEventListener('click', function (e) {
+      e.preventDefault();
+      result.classList.add('hidden'); result.innerHTML = '';
+      document.getElementById('form-card').classList.remove('hidden');
+      emailInput.value = ''; idInput.focus();
+    });
+    window.scrollTo(0, 0);
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    errBox.classList.add('hidden');
+    var orderId = idInput.value.trim();
+    var email = emailInput.value.trim();
+    if (!orderId || !email) { showError('Please enter both your Order ID and email.'); return; }
+    go.disabled = true; go.textContent = 'Looking…';
+    fetch('/api/order-lookup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: orderId, email: email }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { showError((res.d && res.d.error) || 'Something went wrong. Please try again.'); return; }
+        render(res.d.order);
+      })
+      .catch(function () { showError('Could not reach the server. Please check your connection and try again.'); })
+      .then(function () { go.disabled = false; go.textContent = 'Look up order'; });
+  });
+})();
+</script>
+</body>
+</html>

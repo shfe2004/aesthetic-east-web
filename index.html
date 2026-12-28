@@ -1,6 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- 输入诊断（仅网址带 ?debuginput=1 时才运行，平时不做任何事）：必须放在所有脚本之前，
+       才能记录是谁注册了键盘监听、谁对按键调用了 preventDefault -->
+  <script>
+  (function () {
+    try {
+      if (!/[?&]debuginput=1\b/.test(location.search)) return;
+      var buf = window.__dbg = [];
+      var where = function () { return (new Error().stack || '').split('\n').slice(2, 5).map(function (x) { return x.trim().replace(/^at /, ''); }).join(' < '); };
+      var origPD = Event.prototype.preventDefault;
+      Event.prototype.preventDefault = function () {
+        try { if (/^(keydown|keypress|keyup|beforeinput|textInput)$/.test(this.type)) buf.push('!! preventDefault(' + this.type + ') key=' + JSON.stringify(this.key) + ' data=' + JSON.stringify(this.data) + ' target=' + (this.target && (this.target.id || this.target.nodeName)) + ' @ ' + where()); } catch (e) {}
+        return origPD.apply(this, arguments);
+      };
+      var origAdd = EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener = function (t, f, o) {
+        try { if (/^(keydown|keypress|beforeinput|textInput|compositionstart)$/.test(t)) buf.push('listen ' + t + ' on ' + (this === document ? 'document' : this === window ? 'window' : (this.id ? '#' + this.id : this.nodeName)) + ' @ ' + where()); } catch (e) {}
+        return origAdd.call(this, t, f, o);
+      };
+    } catch (e) {}
+  })();
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Aesthetic East - Handcrafted Press-Ons & Chinese Furniture</title>
@@ -535,6 +556,7 @@
     <div class="max-w-6xl mx-auto px-4 text-center space-y-2">
       <p>© 2026 Aesthetic East. All rights reserved.</p>
       <p><a href="#" onclick="openPolicyModal(); return false;" class="underline" data-i18n="policyFooterLink">Shipping & Returns Policy</a></p>
+      <p><a href="track.html" class="underline" data-i18n="trackOrderLink">Track your order</a></p>
       <p class="text-stone-500" data-i18n="footerSub">Mobile-First Dynamic E-Commerce Storefront</p>
     </div>
   </footer>

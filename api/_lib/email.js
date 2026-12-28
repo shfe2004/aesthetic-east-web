@@ -6,6 +6,7 @@
 //   EMAIL_FROM       可选。默认 "Huahua Art <orders@huahua-art.com>"，域名必须已在 Resend 验证过。
 //   SUPPORT_EMAIL    可选。默认 support@huahua-art.com，用作邮件里的联系方式和 Reply-To。
 //   SITE_URL         可选。默认 https://www.huahua-art.com。
+//   SITE_NAME        可选。邮件里显示的店名，默认 Huahua Art。
 //
 // 防重复：每封邮件在 order_emails 表里用 (订单号, 类型, 退款号) 当主键，先"认领"再发送。
 // 同一封邮件不管被触发几次（Stripe 重发通知、两条确认收款路径同时到达）只会发一次。
@@ -30,6 +31,7 @@ function safeHttpUrl(u) { return /^https?:\/\/[^\s"'<>]+$/i.test(String(u || '')
 function config() {
   return {
     from: process.env.EMAIL_FROM || DEFAULT_FROM,
+    brand: process.env.SITE_NAME || 'Huahua Art',
     support: process.env.SUPPORT_EMAIL || 'support@huahua-art.com',
     site: String(process.env.SITE_URL || 'https://www.huahua-art.com').replace(/\/+$/, '')
   };
@@ -39,7 +41,7 @@ function config() {
 function layout(cfg, heading, bodyHtml) {
   return `<!doctype html><html><body style="margin:0;background:#f5f1ea;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1c1917;">
 <div style="max-width:560px;margin:0 auto;padding:24px 16px;">
-  <div style="font-size:18px;font-weight:700;letter-spacing:.5px;color:#7c2d12;padding:0 4px 12px;">Huahua Art</div>
+  <div style="font-size:18px;font-weight:700;letter-spacing:.5px;color:#7c2d12;padding:0 4px 12px;">${esc(cfg.brand)}</div>
   <div style="background:#ffffff;border-radius:14px;padding:24px 22px;border:1px solid #e7e0d5;">
     <h1 style="font-size:20px;margin:0 0 14px;color:#1c1917;">${esc(heading)}</h1>
     ${bodyHtml}
@@ -49,6 +51,11 @@ function layout(cfg, heading, bodyHtml) {
     <a href="${esc(cfg.site)}" style="color:#78716c;">${esc(cfg.site.replace(/^https?:\/\//, ''))}</a>
   </p>
 </div></body></html>`;
+}
+
+function statusLinkHtml(cfg, order) {
+  const url = `${cfg.site}/track.html?order=${encodeURIComponent(order.id)}`;
+  return `<p style="font-size:13px;line-height:1.6;margin:14px 0 0;"><a href="${esc(url)}" style="color:#7c2d12;font-weight:600;">Check your order status any time</a> <span style="color:#78716c;">(you will need your Order ID and this email address)</span></p>`;
 }
 
 function itemsTableHtml(items) {
@@ -91,6 +98,7 @@ export function buildConfirmationEmail(order, items, settings) {
     ${itemsTableHtml(items)}${totalsHtml(order)}
     <p style="font-size:13px;line-height:1.6;margin:16px 0 4px;"><b>Shipping to</b><br>${addr.map(esc).join('<br>')}</p>
     <p style="font-size:13px;line-height:1.6;margin:12px 0 0;color:#44403c;">${esc(shipLine)}</p>
+    ${statusLinkHtml(cfg, order)}
     <p style="font-size:12px;line-height:1.6;margin:14px 0 0;color:#78716c;">You can cancel any time before your order ships — email us with your Order ID for a full refund, including tax and shipping.</p>`);
   const text = [
     `Thank you, ${order.first_name || 'friend'} — your order is confirmed.`,
@@ -98,10 +106,11 @@ export function buildConfirmationEmail(order, items, settings) {
     `Subtotal: ${money(order.subtotal)}`, `Sales tax: ${money(order.tax)}`,
     `Shipping: ${Number(order.shipping_cost) === 0 ? 'Free' : money(order.shipping_cost)}`, `Total: ${money(order.total)}`, '',
     'Shipping to:', ...addr, '', shipLine, '',
+    `Check your order status any time: ${cfg.site}/track.html?order=${encodeURIComponent(order.id)} (you will need your Order ID and this email address)`, '',
     'You can cancel any time before your order ships — email us with your Order ID for a full refund, including tax and shipping.',
     `Questions: ${cfg.support}`
   ].join('\n');
-  return { subject: `Order ${order.id} confirmed — Huahua Art`, html, text };
+  return { subject: `Order ${order.id} confirmed — ${cfg.brand}`, html, text };
 }
 
 export function buildShippedEmail(order, items) {
@@ -109,21 +118,23 @@ export function buildShippedEmail(order, items) {
   const track = safeHttpUrl(order.tracking_url);
   const carrier = [order.shipping_carrier, order.shipping_service].filter(Boolean).join(' ');
   const html = layout(cfg, 'Your order is on its way', `
-    <p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Good news, ${esc(order.first_name || '')} — your order <b style="font-family:monospace;color:#7c2d12;">${esc(order.id)}</b> has been packed and handed over for delivery.</p>
+    <p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Good news, ${esc(order.first_name || '')} — your order <b style="font-family:monospace;color:#7c2d12;">${esc(order.id)}</b> is being prepared for delivery, and your shipping label has been created.</p>
     <table role="presentation" cellspacing="0" cellpadding="0" style="margin:8px 0 14px;font-size:14px;">
       ${carrier ? `<tr><td style="padding:3px 14px 3px 0;color:#78716c;">Carrier</td><td>${esc(carrier)}</td></tr>` : ''}
       <tr><td style="padding:3px 14px 3px 0;color:#78716c;">Tracking number</td><td style="font-family:monospace;">${esc(order.tracking_number)}</td></tr>
     </table>
     ${track ? `<p style="margin:0 0 14px;"><a href="${esc(track)}" style="display:inline-block;background:#7c2d12;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px;font-weight:600;">Track your package</a></p>` : ''}
     <p style="font-size:12px;line-height:1.6;margin:0 0 12px;color:#78716c;">Tracking can take up to 24 hours to show movement after the carrier first scans the package.</p>
+    ${statusLinkHtml(cfg, order)}
     ${itemsTableHtml(items)}
     <p style="font-size:13px;line-height:1.6;margin:14px 0 0;"><b>Shipping to</b><br>${addressLines(order).map(esc).join('<br>')}</p>`);
   const text = [
-    `Your order ${order.id} is on its way.`, carrier ? `Carrier: ${carrier}` : '', `Tracking number: ${order.tracking_number}`,
-    track ? `Track it: ${track}` : '', 'Tracking can take up to 24 hours to show movement after the first carrier scan.', '',
+    `Your order ${order.id} is being prepared for delivery, and your shipping label has been created.`, carrier ? `Carrier: ${carrier}` : '', `Tracking number: ${order.tracking_number}`,
+    track ? `Track it: ${track}` : '', 'Tracking can take up to 24 hours to show movement after the first carrier scan.',
+    `Check your order status any time: ${cfg.site}/track.html?order=${encodeURIComponent(order.id)} (you will need your Order ID and this email address)`, '',
     itemsText(items), '', 'Shipping to:', ...addressLines(order), '', `Questions: ${cfg.support}`
   ].filter(l => l !== undefined).join('\n');
-  return { subject: `Your order ${order.id} has shipped — Huahua Art`, html, text };
+  return { subject: `Your order ${order.id} has shipped — ${cfg.brand}`, html, text };
 }
 
 export function buildRefundEmail(order, refund, isFull) {
@@ -139,7 +150,7 @@ export function buildRefundEmail(order, refund, isFull) {
     isFull ? '' : `In total, ${money(order.refunded_cents / 100)} of ${money(order.total)} has been refunded on this order.`,
     `Questions: ${cfg.support}`
   ].filter(Boolean).join('\n');
-  return { subject: `Refund issued for order ${order.id} — Huahua Art`, html, text };
+  return { subject: `Refund issued for order ${order.id} — ${cfg.brand}`, html, text };
 }
 
 // ------------------------------------------------------------------ 发送 ----
