@@ -710,6 +710,15 @@
           <input type="text" id="admin-product-search" data-i18n-placeholder="productSearchPlaceholder" placeholder="按 ID 或名称搜索..." class="border rounded-lg px-3 py-2 sm:py-1.5 text-xs w-full sm:w-48 focus:ring-2 focus:ring-amber-800 focus:outline-none">
         </div>
       </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <select id="admin-product-category-filter" class="border rounded-lg px-3 py-2 text-xs" style="min-height:38px"><option value="" data-i18n="filterAllCategories">全部分类</option></select>
+        <select id="admin-product-stock-filter" class="border rounded-lg px-3 py-2 text-xs" style="min-height:38px">
+          <option value="" data-i18n="filterStockAll">全部库存</option>
+          <option value="out" data-i18n="filterStockOut">已售罄</option>
+          <option value="low" data-i18n="filterStockLow">库存紧张（≤5）</option>
+          <option value="unset" data-i18n="filterStockUnset">未设置库存</option>
+        </select>
+      </div>
       <div class="overflow-auto border rounded-lg max-h-[480px]">
         <table class="w-full text-left border-collapse text-sm admin-responsive-table">
           <thead class="sticky top-0 z-10">
@@ -731,6 +740,7 @@
           </tbody>
         </table>
       </div>
+      <div id="admin-product-pager" style="display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px"></div>
     </div>
 
     <!-- 3.5 阶梯定价分组管理：买得越多单价越便宜的规则，按"分组"配置——同一个分组下的商品

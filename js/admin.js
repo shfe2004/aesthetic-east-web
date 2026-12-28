@@ -77,6 +77,7 @@ const ADMIN_I18N = {
     productSearchPlaceholder: "Search by ID or name...",
     productCountLabel: "{n} products total",
     noMatchingProducts: "No products match your search.",
+    filterAllCategories: "All categories", filterStockAll: "All stock", filterStockOut: "Out of stock", filterStockLow: "Low stock (≤5)", filterStockUnset: "Stock not set up", pagerPrev: "‹ Prev", pagerNext: "Next ›",
     thImage: "Image",
     thCategory: "Category",
     thName: "Name",
@@ -528,6 +529,7 @@ const ADMIN_I18N = {
     productSearchPlaceholder: "按 ID 或名称搜索...",
     productCountLabel: "共 {n} 件商品",
     noMatchingProducts: "没有匹配的商品。",
+    filterAllCategories: "全部分类", filterStockAll: "全部库存", filterStockOut: "已售罄", filterStockLow: "库存紧张（≤5）", filterStockUnset: "未设置库存", pagerPrev: "‹ 上一页", pagerNext: "下一页 ›",
     thImage: "主图",
     thCategory: "分类",
     thName: "名称",
@@ -941,7 +943,7 @@ function toggleAdminLanguage() {
   localStorage.setItem("site_lang", currentAdminLang);
   applyAdminI18n();
   if (isAdminAuthenticated) {
-    loadAdminProducts().then(filterAdminProducts); // 重新拉取后按当前搜索框内容重新过滤一次，避免语言切换把筛选结果清空
+    loadAdminProducts().then(() => filterAdminProducts(false)); // 重新拉取后按当前搜索框内容重新过滤一次，避免语言切换把筛选结果清空
     loadAdminOrders();
     loadStateSalesStats();
     loadAdminActivityLog();
@@ -1913,7 +1915,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const productSearchInput = document.getElementById("admin-product-search");
   if (productSearchInput) {
-    productSearchInput.addEventListener("input", filterAdminProducts);
+    productSearchInput.addEventListener("input", () => filterAdminProducts());
+    document.getElementById("admin-product-category-filter")?.addEventListener("change", () => filterAdminProducts());
+    document.getElementById("admin-product-stock-filter")?.addEventListener("change", () => filterAdminProducts());
   }
 
   if (heroBgInput) {
@@ -2642,8 +2646,8 @@ async function loadAdminProducts() {
       nail_variant_stock: variantStockByProduct[p.id] || []
     }));
 
-    updateProductCountLabel(lastLoadedProducts.length);
-    renderProductRows(lastLoadedProducts);
+    refreshAdminProductCategoryFilter();
+    filterAdminProducts(false);
 
     // "商品兴趣分析"表格里的商品标题要靠 lastLoadedProducts 才能查到，但这个函数和
     // loadVisitAndInterestStats() 是并发触发的（见 onAdminAuthenticated），商品列表
@@ -2667,21 +2671,69 @@ function updateProductCountLabel(n) {
 
 // 商品列表本身太长的问题（表格滚动）已经在 admin.html 里用 max-h + overflow-auto 解决；
 // 这里加个按 ID/名称的本地筛选，商品一多的时候能更快找到要改的那一件。
-function filterAdminProducts() {
-  const input = document.getElementById("admin-product-search");
-  const keyword = (input ? input.value : '').trim().toLowerCase();
-  if (!keyword) {
-    renderProductRows(lastLoadedProducts);
-    updateProductCountLabel(lastLoadedProducts.length);
-    return;
+// 商品列表：搜索（ID/名称）+ 分类筛选 + 库存筛选 + 分页（每页 20 件）。
+// 数据一次性载入内存（几百件商品以内没问题），筛选和翻页都在内存里做，所以很快。
+const ADMIN_PRODUCT_PAGE_SIZE = 20;
+let adminProductPage = 1;
+
+function adminProductTotalStock(item) {
+  if (item.category_id === 'nails') {
+    const vs = item.nail_variant_stock || [];
+    return vs.length === 0 ? null : vs.reduce((sum, v) => sum + (v.quantity_on_hand || 0), 0);
   }
+  return item.stock_quantity || 0;
+}
+
+function refreshAdminProductCategoryFilter() {
+  const sel = document.getElementById("admin-product-category-filter");
+  if (!sel) return;
+  const cur = sel.value;
+  const cats = [...new Set(lastLoadedProducts.map(p => p.category_id).filter(Boolean))].sort();
+  sel.innerHTML = `<option value="">${t('filterAllCategories')}</option>` + cats.map(c => `<option value="${escapeHtmlAttr(c)}">${escapeHtmlAttr(c)}</option>`).join("");
+  sel.value = cats.includes(cur) ? cur : "";
+}
+
+function filterAdminProducts(resetPage) {
+  if (resetPage !== false) adminProductPage = 1;
+  const keyword = (document.getElementById("admin-product-search")?.value || '').trim().toLowerCase();
+  const cat = document.getElementById("admin-product-category-filter")?.value || '';
+  const stockMode = document.getElementById("admin-product-stock-filter")?.value || '';
   const filtered = lastLoadedProducts.filter(item => {
-    const idMatch = (item.id || '').toLowerCase().includes(keyword);
-    const titleMatch = (item.title_en || '').toLowerCase().includes(keyword);
-    return idMatch || titleMatch;
+    if (keyword) {
+      const hit = (item.id || '').toLowerCase().includes(keyword) || (item.title_en || '').toLowerCase().includes(keyword);
+      if (!hit) return false;
+    }
+    if (cat && item.category_id !== cat) return false;
+    if (stockMode) {
+      const st = adminProductTotalStock(item); // null = 穿戴甲还没设置库存
+      if (stockMode === 'out' && !(st !== null && st <= 0)) return false;
+      if (stockMode === 'low' && !(st !== null && st > 0 && st <= 5)) return false;
+      if (stockMode === 'unset' && st !== null) return false;
+    }
+    return true;
   });
+  const pages = Math.max(1, Math.ceil(filtered.length / ADMIN_PRODUCT_PAGE_SIZE));
+  if (adminProductPage > pages) adminProductPage = pages;
+  const start = (adminProductPage - 1) * ADMIN_PRODUCT_PAGE_SIZE;
   updateProductCountLabel(filtered.length);
-  renderProductRows(filtered);
+  renderProductRows(filtered.slice(start, start + ADMIN_PRODUCT_PAGE_SIZE));
+  renderAdminProductPager(filtered.length, pages);
+}
+
+function renderAdminProductPager(total, pages) {
+  const el = document.getElementById("admin-product-pager");
+  if (!el) return;
+  if (total <= ADMIN_PRODUCT_PAGE_SIZE) { el.innerHTML = ''; return; }
+  const btn = (label, page, disabled) => `<button type="button" ${disabled ? 'disabled' : `onclick="goAdminProductPage(${page})"`} style="padding:8px 14px;min-height:38px;border:1px solid #d6d3d1;border-radius:8px;background:#fff;font-size:13px;font-weight:600;${disabled ? 'opacity:.4' : ''}">${label}</button>`;
+  el.innerHTML = btn(t('pagerPrev'), adminProductPage - 1, adminProductPage <= 1)
+    + `<span style="font-size:13px;color:#57534e">${adminProductPage} / ${pages}</span>`
+    + btn(t('pagerNext'), adminProductPage + 1, adminProductPage >= pages);
+}
+
+function goAdminProductPage(n) {
+  adminProductPage = n;
+  filterAdminProducts(false);
+  document.getElementById("admin-section-manage_products_list")?.scrollIntoView({ block: 'start' });
 }
 
 function renderProductRows(products) {
