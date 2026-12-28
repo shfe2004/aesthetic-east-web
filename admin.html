@@ -573,6 +573,18 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="descEnLabel">英文商品描述 (Description)</label>
+            <textarea id="prod-desc-en" rows="5" maxlength="4000" placeholder="Materials, size, care, what's in the box..." class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-800 focus:outline-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="descZhLabel">中文商品描述</label>
+            <textarea id="prod-desc-zh" rows="5" maxlength="4000" placeholder="材质、尺寸、保养方式、包含内容……" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-800 focus:outline-none"></textarea>
+          </div>
+        </div>
+        <p class="text-[11px] text-gray-400 -mt-2" data-i18n="descHint">描述空行分段；每种语言最多 4000 字。留空则前台不显示描述；只填一种语言时，另一种语言的页面会显示这一种。</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
             <label class="block text-sm font-medium text-gray-700 mb-1" data-i18n="priceLabel">价格 ($ USD)</label>
             <input type="number" step="0.01" id="prod-price" required placeholder="25.00" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-800 focus:outline-none">
           </div>

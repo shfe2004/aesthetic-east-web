@@ -652,6 +652,9 @@ async function fetchProductsIndependentJoin() {
         id: item.id,
         title: item.title_en || item.title || '',
         subtitle: item.subtitle_en || item.subtitle || '',
+        // 商品描述（中英文，可为空）；只填了一种语言时另一种回退到它。商品详情页用，见 sql/add_product_descriptions.sql
+        descriptionEn: item.description_en || item.description_zh || '',
+        descriptionZh: item.description_zh || item.description_en || '',
         price: parseFloat(item.price || 0),
         tagKey: item.tag_key || 'New',
         tagClass: item.tag_class || 'bg-stone-900 text-white',

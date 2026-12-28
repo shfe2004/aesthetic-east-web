@@ -77,6 +77,7 @@ const ADMIN_I18N = {
     productSearchPlaceholder: "Search by ID or name...",
     productCountLabel: "{n} products total",
     noMatchingProducts: "No products match your search.",
+    descEnLabel: "English description", descZhLabel: "Chinese description", descHint: "Blank lines make paragraphs; up to 4000 characters each. Leave both empty to show no description. If only one language is filled in, the other language's page shows it too.",
     filterAllCategories: "All categories", filterStockAll: "All stock", filterStockOut: "Out of stock", filterStockLow: "Low stock (≤5)", filterStockUnset: "Stock not set up", pagerPrev: "‹ Prev", pagerNext: "Next ›",
     thImage: "Image",
     thCategory: "Category",
@@ -529,6 +530,7 @@ const ADMIN_I18N = {
     productSearchPlaceholder: "按 ID 或名称搜索...",
     productCountLabel: "共 {n} 件商品",
     noMatchingProducts: "没有匹配的商品。",
+    descEnLabel: "英文商品描述 (Description)", descZhLabel: "中文商品描述", descHint: "描述空行分段；每种语言最多 4000 字。留空则前台不显示描述；只填一种语言时，另一种语言的页面会显示这一种。",
     filterAllCategories: "全部分类", filterStockAll: "全部库存", filterStockOut: "已售罄", filterStockLow: "库存紧张（≤5）", filterStockUnset: "未设置库存", pagerPrev: "‹ 上一页", pagerNext: "下一页 ›",
     thImage: "主图",
     thCategory: "分类",
@@ -2871,6 +2873,8 @@ async function handleAddProduct(e) {
     const categoryId = document.getElementById("prod-category").value;
     const titleEn = document.getElementById("prod-title-en").value.trim();
     const subtitleEn = document.getElementById("prod-subtitle-en").value.trim();
+    const descEn = document.getElementById("prod-desc-en")?.value.trim() || null;
+    const descZh = document.getElementById("prod-desc-zh")?.value.trim() || null;
     const price = parseFloat(document.getElementById("prod-price").value);
     const tagKey = document.getElementById("prod-tag-key").value.trim() || "New";
     const discountStr = document.getElementById("prod-discount-percent").value.trim();
@@ -2943,6 +2947,8 @@ async function handleAddProduct(e) {
       subtype_id: subtypeId,
       title_en: titleEn,
       subtitle_en: subtitleEn,
+      description_en: descEn,
+      description_zh: descZh,
       price: price,
       tag_key: tagKey,
       tag_class: "bg-amber-800 text-white",
@@ -3243,6 +3249,14 @@ function openEditProductModal(prodId) {
             <label class="block text-xs font-medium text-gray-700 mb-1">${t('subtitleLabel')}</label>
             <input type="text" id="edit-info-subtitle" class="w-full border rounded-lg px-3 py-2 text-sm">
           </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">${t('descEnLabel')}</label>
+            <textarea id="edit-info-desc-en" rows="4" maxlength="4000" class="w-full border rounded-lg px-3 py-2 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">${t('descZhLabel')}</label>
+            <textarea id="edit-info-desc-zh" rows="4" maxlength="4000" class="w-full border rounded-lg px-3 py-2 text-sm"></textarea>
+          </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-medium text-gray-700 mb-1">${t('priceLabel')}</label>
@@ -3309,6 +3323,8 @@ function openEditProductModal(prodId) {
   document.getElementById("edit-info-prod-id").innerText = prodId;
   document.getElementById("edit-info-title").value = titleEn;
   document.getElementById("edit-info-subtitle").value = subtitleEn;
+  document.getElementById("edit-info-desc-en").value = item.description_en || "";
+  document.getElementById("edit-info-desc-zh").value = item.description_zh || "";
   document.getElementById("edit-info-price").value = price || 0;
   document.getElementById("edit-info-tag").value = tagKey;
   document.getElementById("edit-info-current-image").src = currentEditingInfoImage || "https://via.placeholder.com/80";
@@ -3340,6 +3356,8 @@ async function saveProductInfo() {
 
   const titleEn = document.getElementById("edit-info-title").value.trim();
   const subtitleEn = document.getElementById("edit-info-subtitle").value.trim();
+  const descEn = document.getElementById("edit-info-desc-en").value.trim() || null;
+  const descZh = document.getElementById("edit-info-desc-zh").value.trim() || null;
   const price = parseFloat(document.getElementById("edit-info-price").value);
   const tagKey = document.getElementById("edit-info-tag").value.trim() || "New";
   const saveBtn = document.getElementById("edit-info-save-btn");
@@ -3399,6 +3417,8 @@ async function saveProductInfo() {
     const updatePayload = {
       title_en: titleEn,
       subtitle_en: subtitleEn,
+      description_en: descEn,
+      description_zh: descZh,
       price: isNaN(price) ? 0 : price,
       tag_key: tagKey,
       // 位置是独立存的，随时能改；改了之后不会反过来改商品的自动编码(ID)——ID 创建后
