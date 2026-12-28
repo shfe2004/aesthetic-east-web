@@ -474,6 +474,11 @@
           <span id="zip-suggestion-text"></span>
           <button type="button" id="zip-suggestion-btn" style="margin-left:6px;font-weight:700;text-decoration:underline;color:#78350f;padding:6px 4px;min-height:32px"></button>
         </div>
+        <!-- 州和邮编对不上时的提示（邮编前三位对应的州，见 js/zip-state.js）：顾客必须点一个按钮才能继续 -->
+        <div id="state-zip-warning" class="hidden" role="alert" style="font-size:12px;line-height:1.5;color:#7f1d1d;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:8px 10px">
+          <span id="state-zip-warning-text"></span>
+          <div id="state-zip-warning-actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"></div>
+        </div>
         <div><label class="ae-label" data-i18n="labelCountry">Country</label>
         <input type="text" value="United States (US)" disabled class="border bg-stone-100 p-2.5 rounded-xl text-sm w-full text-stone-500 font-medium"></div>
 
@@ -573,6 +578,7 @@
   <script src="js/tryon-config.js"></script>
   <script src="js/tryon.js"></script>
   -->
+  <script src="js/zip-state.js"></script>
   <script src="js/app.js"></script>
   <!-- 双语翻译字典、语言切换与 data-i18n 渲染逻辑现在统一由 js/app.js 维护，
        这里不再重复声明，避免和 app.js 里的 `let currentLang` 撞名导致 SyntaxError。 -->

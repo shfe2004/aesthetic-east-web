@@ -159,6 +159,9 @@ const i18n = {
     policyTitle: "Shipping & Returns Policy",
     policyFooterLink: "Shipping & Returns Policy",
     trackOrderLink: "Track your order",
+    stateZipWarningText: "ZIP code {zip} is in {states}, but you selected {state}. Please check which one is correct.",
+    stateZipUse: "Use {st}", stateZipKeep: "Keep {st}",
+    stateZipBlockedAlert: "Your state and ZIP code don't seem to match. Please choose the correct state, or confirm that what you entered is right, before continuing.",
     policyCartNote: "Custom-made and personalized items are final sale once shipped (defects excepted).",
     policyCheckoutNote: "By placing your order you agree to our",
     nailsPolicyNote: "Made to order. Final sale once shipped, except defects.",
@@ -291,6 +294,9 @@ const i18n = {
     policyTitle: "配送与退货政策",
     policyFooterLink: "配送与退货政策",
     trackOrderLink: "查询订单",
+    stateZipWarningText: "邮编 {zip} 属于 {states}，但你选的是 {state}。请确认哪一个才是对的。",
+    stateZipUse: "改用 {st}", stateZipKeep: "保持 {st}",
+    stateZipBlockedAlert: "你选的州和邮编好像对不上。请改成正确的州，或者确认你填的就是对的，再继续。",
     policyCartNote: "定制与个性化商品发货后不接受退货（存在质量问题除外）。",
     policyCheckoutNote: "提交订单即表示您同意我们的",
     nailsPolicyNote: "接单后制作，发货后不接受退换（质量问题除外）。",
@@ -558,6 +564,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupSpin360Events();
   setupNailsVideoLazyPlay();
   setupShippingAutoCalc();
+  setupStateZipCheck();
   trackSiteVisit();
   setupProductDwellTracking();
   scrollToDeepLinkedProduct();
@@ -2071,6 +2078,14 @@ async function calculateShipping(isManualClick) {
     return;
   }
 
+  // 州和邮编对不上：让顾客先确认（手动点"计算运费"时也一样）
+  if (renderStateZipWarning()) {
+    selectedShippingRate = null;
+    updateCheckoutTotalsUI();
+    if (isManualClick) alert((i18n[currentLang] || i18n.en).stateZipBlockedAlert);
+    return;
+  }
+
   // 地址一眼看出来就缺门牌号：直接在这里拦住，不浪费一次询价请求，也不让顾客带着一个
   // 肯定会在"生成运单"那一步失败的地址往下走。清空已选运费，逼着顾客先把地址填完整。
   if (looksLikeMissingHouseNumber(address)) {
@@ -2166,6 +2181,64 @@ async function calculateShipping(isManualClick) {
   }
 }
 
+// ---- 州 / 邮编是否对得上（软提示，顾客可以选择"保持不变"）----
+// 邮编前三位对应的州见 js/zip-state.js。对不上时显示提示框，在顾客点按钮之前不询价、不让付款。
+let stateZipAckKey = ''; // 顾客点了"保持不变"的 州|邮编 组合
+function getStateZipIssue() {
+  const state = document.getElementById('cust-state')?.value || '';
+  const zip = (document.getElementById('cust-zip')?.value || '').trim();
+  if (!state || !/^\d{5}$/.test(zip) || !window.ZipState) return null;
+  const allowed = window.ZipState.statesForZip(zip);
+  if (!allowed || allowed.includes(state)) return null;
+  if (stateZipAckKey === state + '|' + zip) return null;
+  return { state, zip, allowed };
+}
+function renderStateZipWarning() {
+  const box = document.getElementById('state-zip-warning');
+  if (!box) return null;
+  const issue = getStateZipIssue();
+  if (!issue) { box.classList.add('hidden'); return null; }
+  const L = i18n[currentLang] || i18n.en;
+  document.getElementById('state-zip-warning-text').textContent = (L.stateZipWarningText || '')
+    .replace('{zip}', issue.zip).replace('{states}', issue.allowed.join(' / ')).replace('{state}', issue.state);
+  const actions = document.getElementById('state-zip-warning-actions');
+  actions.innerHTML = '';
+  const mk = (label, primary, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.onclick = onClick;
+    b.style.cssText = 'padding:8px 12px;min-height:36px;border-radius:8px;font-weight:700;font-size:12px;' +
+      (primary ? 'background:#7f1d1d;color:#fff;' : 'background:#fff;color:#7f1d1d;border:1px solid #fecaca;');
+    actions.appendChild(b);
+  };
+  issue.allowed.slice(0, 2).forEach(st => {
+    const opt = document.querySelector('#cust-state option[value="' + st + '"]');
+    if (!opt) return; // 下拉框里没有这个州（例如军邮/海外领地），不提供"改用"
+    mk((L.stateZipUse || 'Use {st}').replace('{st}', st), true, () => {
+      const el = document.getElementById('cust-state');
+      el.value = st;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      renderStateZipWarning();
+    });
+  });
+  mk((L.stateZipKeep || 'Keep {st}').replace('{st}', issue.state), false, () => {
+    stateZipAckKey = issue.state + '|' + issue.zip;
+    box.classList.add('hidden');
+    lastAutoShippingKey = '';
+    calculateShipping(false);
+  });
+  box.classList.remove('hidden');
+  return issue;
+}
+// 州/邮编一变就重新判断（不等询价的防抖）
+function setupStateZipCheck() {
+  const zipEl = document.getElementById('cust-zip');
+  const stateEl = document.getElementById('cust-state');
+  [[zipEl, 'input'], [stateEl, 'change']].forEach(([el, ev]) => {
+    if (el && !el.dataset.stateZipBound) { el.addEventListener(ev, renderStateZipWarning); el.dataset.stateZipBound = '1'; }
+  });
+  renderStateZipWarning();
+}
+
 // USPS 建议的邮编：只在跟顾客填写的不一样时显示一条提示，顾客点"改用"才会替换（并自动重新询价）
 function showZipSuggestion(zip) {
   const box = document.getElementById('zip-suggestion');
@@ -2208,6 +2281,14 @@ function scheduleAutoCalculateShipping() {
     // 容易打断手机键盘正在输入的状态（表现为吞空格）。等顾客离开这个输入框（focusout）再算。
     // 电脑端（鼠标）保持原来的行为，不受影响。
     if (isTouchPrimaryInput() && TEXT_ADDRESS_FIELD_IDS.includes(document.activeElement && document.activeElement.id)) return;
+
+    // 州和邮编对不上：先不询价，也清掉旧报价（避免顾客带着按错误地址算的运费往下走）
+    if (renderStateZipWarning()) {
+      selectedShippingRate = null;
+      const listEl = document.getElementById('shipping-rates-list'); if (listEl) listEl.innerHTML = '';
+      updateCheckoutTotalsUI();
+      return;
+    }
 
     const key = `${address}|${address2}|${city}|${state}|${zip}`;
     if (key === lastAutoShippingKey) return; // 跟上次自动算过的地址一样，不用重复调用付费接口
@@ -2460,6 +2541,13 @@ async function processPayment(e) {
   // 结算前必须先算出运费
   if (!selectedShippingRate || selectedShippingRate.manual) {
     alert(L.shippingNotCalculatedYet || 'Please calculate shipping before completing payment.');
+    return;
+  }
+
+  // 州和邮编对不上，且顾客还没确认：不让下单
+  if (renderStateZipWarning()) {
+    alert(L.stateZipBlockedAlert || "Your state and ZIP code don't seem to match. Please check them before continuing.");
+    document.getElementById('state-zip-warning')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
   }
 
