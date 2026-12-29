@@ -110,7 +110,7 @@
     }).join('');
     var t = o.totals;
     var refunded = t.refunded > 0 ? '<tr class="tot"><td>Refunded</td><td class="r">-' + money(t.refunded) + '</td></tr>' : '';
-    var date = o.createdAt ? new Date(o.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+    var date = o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
     result.innerHTML =
       '<div class="card"><div class="muted">Order <span class="mono">' + esc(o.id) + '</span>' + (date ? ' · placed ' + esc(date) : '') + '</div>' +
       '<div style="margin:10px 0 4px;"><span class="badge ' + badge + '">' + esc(o.stage.label) + '</span></div>' +

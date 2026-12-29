@@ -938,6 +938,28 @@ function applyAdminI18n() {
   });
 }
 
+// 日期时间显示：跟着后台当前语言走（英文 "Dec 28, 2026, 2:05 PM"，中文 "2026年12月28日 14:05"），
+// 不再用浏览器/系统的默认格式（那样中英文界面下可能出现和界面语言不一致的日期）。
+function fmtAdminDateTime(v) {
+  if (!v) return '';
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return '';
+  return currentAdminLang === 'zh'
+    ? d.toLocaleString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+    : d.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+// 只有日期（YYYY-MM-DD）的显示：同样跟着后台语言走。按本地日期解析，避免时区把日期推前/推后一天。
+function fmtAdminDate(v) {
+  if (!v) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+  if (!m) return String(v);
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return currentAdminLang === 'zh'
+    ? d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })
+    : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
 // 切换语言：与前台共用同一个 localStorage key，切换一次两个页面都会同步；
 // 静态文案直接重渲染，表格/弹窗等动态内容重新拉取一次数据用新语言渲染。
 function toggleAdminLanguage() {
@@ -1409,7 +1431,7 @@ function renderActivityLogSummary(logs) {
     return;
   }
   const latest = logs[0];
-  const timeStr = latest.created_at ? new Date(latest.created_at).toLocaleString() : '';
+  const timeStr = fmtAdminDateTime(latest.created_at);
   const labelKey = ADMIN_LOG_EVENT_LABEL_KEYS[latest.event_type];
   const eventLabel = labelKey ? t(labelKey) : latest.event_type;
   summaryEl.textContent = `${t('activityLogLatestPrefix')}${timeStr} · ${latest.actor_email || ''} · ${eventLabel}${latest.detail ? ' · ' + latest.detail : ''}`;
@@ -1445,7 +1467,7 @@ async function loadAdminActivityLog() {
     }
 
     tbody.innerHTML = logs.map(row => {
-      const timeStr = row.created_at ? new Date(row.created_at).toLocaleString() : '';
+      const timeStr = fmtAdminDateTime(row.created_at);
       const labelKey = ADMIN_LOG_EVENT_LABEL_KEYS[row.event_type];
       const eventLabel = labelKey ? t(labelKey) : row.event_type;
       return `
@@ -4234,7 +4256,7 @@ async function loadAdminOrders() {
     }
 
     tbody.innerHTML = visibleOrders.map(o => {
-      const created = o.created_at ? new Date(o.created_at).toLocaleString() : '';
+      const created = fmtAdminDateTime(o.created_at);
       const addr = [o.address, o.address2, o.city, o.state, o.zip].filter(Boolean).join(', ');
       return `
         <tr class="border-b hover:bg-gray-50">
@@ -4385,7 +4407,7 @@ function renderStateSalesStats() {
     }
     const verifiedHtml = thr
       ? (thr.verified_on
-          ? `<br><span style="color:#16a34a;font-size:11px">${t('stateVerifiedLabel').replace('{d}', escapeHtmlAttr(thr.verified_on))}</span>`
+          ? `<br><span style="color:#16a34a;font-size:11px">${t('stateVerifiedLabel').replace('{d}', escapeHtmlAttr(fmtAdminDate(thr.verified_on)))}</span>`
           : `<br><span style="color:#d97706;font-size:11px">${t('stateUnverifiedLabel')}</span>`)
       : '';
     let usedHtml;
@@ -4624,7 +4646,7 @@ async function renderOrderEmailsAndRefunds(orderId) {
         <div>
           <b>${escapeHtmlAttr(t('emailKind_' + e.kind))}</b>
           <span style="color:${colors[e.status] || '#6b7280'};margin-left:6px;">${e.status ? escapeHtmlAttr(t('emailStatus_' + e.status)) : '—'}</span>
-          ${e.updated_at ? `<div style="color:#9ca3af;font-size:11px;">${escapeHtmlAttr(new Date(e.updated_at).toLocaleString())}${e.to_email ? ' → ' + escapeHtmlAttr(e.to_email) : ''}</div>` : ''}
+          ${e.updated_at ? `<div style="color:#9ca3af;font-size:11px;">${escapeHtmlAttr(fmtAdminDateTime(e.updated_at))}${e.to_email ? ' → ' + escapeHtmlAttr(e.to_email) : ''}</div>` : ''}
           ${e.status === 'failed' && e.error ? `<div style="color:#b91c1c;font-size:11px;">${escapeHtmlAttr(e.error)}</div>` : ''}
         </div>
         <button onclick="resendOrderEmail('${escapeHtmlAttr(orderId)}','${e.kind}','${escapeHtmlAttr(e.ref || '')}',${e.status === 'sent' ? 'true' : 'false'})" style="white-space:nowrap;padding:4px 10px;border-radius:8px;border:1px solid #d1d5db;font-size:12px;font-weight:600;">${e.status ? t('emailResendBtn') : t('emailSendBtn')}</button>
@@ -4632,7 +4654,7 @@ async function renderOrderEmailsAndRefunds(orderId) {
     const refundHtml = refunds.length ? `
       <h4 style="font-size:12px;font-weight:700;margin:14px 0 4px;">${t('refundsTitle')}</h4>` + refunds.map(r => `
       <div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:#4b5563;">
-        <span>${escapeHtmlAttr(new Date(r.created_at).toLocaleString())}${r.restocked ? ' · ↩ stock' : ''}${r.reason ? ' · ' + escapeHtmlAttr(r.reason) : ''}</span>
+        <span>${escapeHtmlAttr(fmtAdminDateTime(r.created_at))}${r.restocked ? ' · ↩ stock' : ''}${r.reason ? ' · ' + escapeHtmlAttr(r.reason) : ''}</span>
         <b>-$${(r.amount_cents / 100).toFixed(2)}</b>
       </div>`).join('') : '';
     box.innerHTML = `<h4 style="font-size:12px;font-weight:700;margin:14px 0 4px;">${t('emailsTitle')}</h4>${emailHtml}${refundHtml}`;
