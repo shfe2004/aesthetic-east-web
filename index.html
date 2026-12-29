@@ -23,6 +23,8 @@
   })();
   </script>
   <meta charset="UTF-8">
+  <!-- 商品详情页网址是 /product/<ID>：所有相对路径（css/js/图片/视频）都要从网站根目录算起 -->
+  <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Huahua Art - Handcrafted Press-Ons & Chinese Furniture</title>
   <!-- 已从 Tailwind Play CDN（体积大、控制台会警告"不建议用于生产环境"）换成构建好的静态 CSS。
@@ -111,6 +113,49 @@
       #modal-checkout input, #modal-checkout select { font-size: 16px; min-height: 44px; }
     }
     @media (max-width: 420px) {
+    }
+
+    /* ===== 商品详情页 (/product/<ID>) ===== */
+    #product-detail-view { position: fixed; left: 0; right: 0; bottom: 0; top: 0; z-index: 30; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fafaf9; }
+    #product-detail-view.hidden { display: none; }
+    .ae-pd { max-width: 1100px; margin: 0 auto; padding: 16px 20px 56px; }
+    .ae-pd-back { background: none; border: 0; color: #78716c; font-size: 13px; font-weight: 600; padding: 10px 4px; cursor: pointer; }
+    .ae-pd-back:hover { color: #1c1917; }
+    .ae-pd-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+    .ae-pd-main { position: relative; background: #fff; border: 1px solid #f5f5f4; border-radius: 16px; aspect-ratio: 1 / 1; overflow: hidden; cursor: zoom-in; }
+    .ae-pd-main img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .ae-pd-tag { position: absolute; top: 12px; left: 12px; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 999px; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+    .ae-pd-360 { position: absolute; right: 12px; bottom: 12px; background: rgba(0,0,0,.7); color: #fff; border: 0; border-radius: 8px; font-size: 12px; font-weight: 600; padding: 8px 12px; cursor: pointer; }
+    .ae-pd-thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .ae-pd-thumb { width: 60px; height: 60px; flex: 0 0 auto; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: #fff; padding: 0; cursor: pointer; }
+    .ae-pd-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ae-pd-thumb.active { border-color: #92400e; }
+    .ae-pd-info h1 { font-size: 28px; line-height: 1.2; font-weight: 800; color: #1c1917; margin: 0; }
+    .ae-pd-sub { margin: 6px 0 0; color: #78716c; font-size: 14px; }
+    .ae-pd-price { margin: 16px 0 4px; }
+    .ae-pd-opt { margin-top: 16px; }
+    .ae-pd-opt-label { font-size: 12px; font-weight: 600; color: #a8a29e; text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: 6px; }
+    .ae-pd-actions { margin-top: 20px; }
+    .ae-pd-cta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; background: #1c1917; color: #fff; border: 0; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .ae-pd-cta:hover { background: #292524; }
+    .ae-pd-cta-off { background: #e7e5e4; color: #a8a29e; cursor: not-allowed; }
+    .ae-pd-cta-off:hover { background: #e7e5e4; }
+    .ae-pd-note { margin: 10px 0 0; font-size: 12px; color: #92400e; }
+    .ae-pd-section { margin-top: 28px; padding-top: 20px; border-top: 1px solid #e7e5e4; }
+    .ae-pd-section h2 { font-size: 15px; font-weight: 700; color: #1c1917; margin: 0 0 10px; }
+    .ae-pd-desc p, .ae-pd-section p { margin: 0 0 12px; font-size: 14px; line-height: 1.7; color: #44403c; }
+    .ae-pd-more { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #92400e; text-decoration: none; }
+    .ae-pd-more:hover { text-decoration: underline; }
+    @media (max-width: 639px) {
+      .ae-pd { padding: 8px 14px 40px; }
+      .ae-pd-grid { grid-template-columns: 1fr; gap: 18px; }
+      .ae-pd-info h1 { font-size: 22px; }
+      .ae-pd-back { min-height: 44px; }
+    }
+    @media (pointer: coarse), (max-width: 639px) {
+      .ae-pd-more { padding: 8px 0 4px; }
+      .ae-pd-thumb { width: 64px; height: 64px; }
+      .ae-pd-360 { min-height: 44px; }
     }
   </style>
 </head>
@@ -211,6 +256,9 @@
   </main>
 
   <!-- 购物车抽屉 -->
+  <!-- 商品详情页视图（由 js/app.js 的 openProductDetail 控制；盖在页面内容上，Header 留在外面） -->
+  <div id="product-detail-view" class="hidden" role="region" aria-label="Product details"></div>
+
   <div id="cart-drawer" class="fixed inset-0 z-50 pointer-events-none transition-all duration-300">
     <div id="cart-overlay" onclick="closeCartDrawer()" class="absolute inset-0 bg-black/50 opacity-0 transition-opacity duration-300"></div>
     <div id="cart-panel" class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col translate-x-full transition-transform duration-300 pointer-events-auto">

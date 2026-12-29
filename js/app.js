@@ -159,6 +159,7 @@ const i18n = {
     policyTitle: "Shipping & Returns Policy",
     policyFooterLink: "Shipping & Returns Policy",
     trackOrderLink: "Track your order",
+    viewDetails: "View details", backToShop: "← Back to shop", productNotFound: "Sorry, we couldn't find that product.", productDescriptionTitle: "About this piece", productDimensionsLabel: "Dimensions", pdShape: "Shape:", pdSize: "Size:",
     stateZipWarningText: "ZIP code {zip} is in {states}, but you selected {state}. Please check which one is correct.",
     stateZipUse: "Use {st}", stateZipKeep: "Keep {st}",
     stateZipBlockedAlert: "Your state and ZIP code don't seem to match. Please choose the correct state, or confirm that what you entered is right, before continuing.",
@@ -294,6 +295,7 @@ const i18n = {
     policyTitle: "配送与退货政策",
     policyFooterLink: "配送与退货政策",
     trackOrderLink: "查询订单",
+    viewDetails: "查看详情", backToShop: "← 返回商店", productNotFound: "抱歉，找不到这件商品。", productDescriptionTitle: "商品介绍", productDimensionsLabel: "尺寸", pdShape: "甲型：", pdSize: "尺码：",
     stateZipWarningText: "邮编 {zip} 属于 {states}，但你选的是 {state}。请确认哪一个才是对的。",
     stateZipUse: "改用 {st}", stateZipKeep: "保持 {st}",
     stateZipBlockedAlert: "你选的州和邮编好像对不上。请改成正确的州，或者确认你填的就是对的，再继续。",
@@ -568,6 +570,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   trackSiteVisit();
   setupProductDwellTracking();
   scrollToDeepLinkedProduct();
+  initProductRouting();
   handleCheckoutReturn();
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -650,6 +653,7 @@ async function fetchProductsIndependentJoin() {
 
       const formattedItem = {
         id: item.id,
+        categoryId: item.category_id,
         title: item.title_en || item.title || '',
         subtitle: item.subtitle_en || item.subtitle || '',
         // 商品描述（中英文，可为空）；只填了一种语言时另一种回退到它。商品详情页用，见 sql/add_product_descriptions.sql
@@ -978,6 +982,7 @@ function renderPage() {
   });
   renderNails();
   renderCategorySections();
+  if (typeof renderProductDetail === 'function' && pdOpenId) renderProductDetail();
   updateCartUI();
   if (lastReceipt) renderOrderReceipt();
   syncStatePlaceholder();
@@ -1128,8 +1133,9 @@ function renderSimpleCategory(cat) {
           <div class="p-5 space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <h3 class="text-base font-bold text-stone-900 line-clamp-1">${item.title}</h3>
+                <h3 class="text-base font-bold text-stone-900 line-clamp-1"><a href="/product/${encodeURIComponent(item.id)}" onclick="return openProductLink(event, '${item.id}')" style="color:inherit;text-decoration:none">${item.title}</a></h3>
                 <p class="text-xs text-stone-500 line-clamp-1 mt-0.5">${item.subtitle || ''}</p>
+                <a href="/product/${encodeURIComponent(item.id)}" onclick="return openProductLink(event, '${item.id}')" class="ae-pd-more">${(i18n[currentLang] && i18n[currentLang].viewDetails) || 'View details'} ›</a>
               </div>
               ${hasDimensions ? `
                 <button onclick="openDimensionsModal('${item.id}', '${cat.id}')" class="text-xs text-amber-800 hover:text-amber-900 underline flex-shrink-0 font-medium">Size Guide</button>
@@ -1201,8 +1207,9 @@ function renderNails() {
           <div class="p-5 space-y-4">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
-                <h3 class="text-base font-bold text-stone-900 line-clamp-1">${item.title}</h3>
+                <h3 class="text-base font-bold text-stone-900 line-clamp-1"><a href="/product/${encodeURIComponent(item.id)}" onclick="return openProductLink(event, '${item.id}')" style="color:inherit;text-decoration:none">${item.title}</a></h3>
                 <p class="text-xs text-stone-500 mt-0.5 line-clamp-1">${item.subtitle || ''}</p>
+                <a href="/product/${encodeURIComponent(item.id)}" onclick="return openProductLink(event, '${item.id}')" class="ae-pd-more">${(i18n[currentLang] && i18n[currentLang].viewDetails) || 'View details'} ›</a>
               </div>
               <!-- 手机上价格放到标题右边，一进卡片就能看到价格；下面的价格行在手机上隐藏，只留一个整行宽的 + Add -->
               <div class="ae-price-top flex-shrink-0" style="text-align:right">${buildPriceDisplayHtml(item)}</div>
@@ -1854,6 +1861,227 @@ function closeNailsVideoModal() {
 
 // 支持形如 你的网址/?product=nail-20-28 的深链接（Meta 商品目录里每个商品的 link 字段用的就是这种）：
 // 打开页面后自动滚动到对应的商品卡片，并短暂高亮一下，方便从 IG/FB 广告点进来的顾客一眼找到那件商品
+
+// ============================================================
+// 商品详情页：网址 /product/<商品ID>
+// - 从商品卡片点进去是"不刷新页面"的客户端视图（history.pushState）；
+// - 直接打开/分享出去的 /product/<ID> 链接，由服务端 api/product-page.js 先把标题、描述、
+//   主图、价格等 meta/OG/JSON-LD 写进页面再返回，这个脚本加载完后接着把详情视图显示出来。
+// 价格、库存、甲型/尺寸、加购物车全部复用前面已有的函数，不另写一套规则。
+// ============================================================
+const DEFAULT_PAGE_TITLE = 'Huahua Art - Handcrafted Press-Ons & Chinese Furniture';
+let pdOpenId = null;      // 当前打开的详情页商品 ID；null 表示没开
+let pdImageIndex = 0;
+let pdPushed = false;     // 这次打开是不是通过 pushState 进来的（决定"返回"用 history.back 还是直接回首页）
+
+function pdIdFromPath() {
+  const m = /^\/product\/([^/]+)\/?$/.exec(window.location.pathname);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch (e) { return null; }
+}
+
+function pdFindItem(id) {
+  return (window.productsById && window.productsById[id]) || null;
+}
+
+function pdText(key, fallback) {
+  return (i18n[currentLang] && i18n[currentLang][key]) || fallback;
+}
+
+// 卡片上的链接：普通点击走客户端视图；Ctrl/⌘/Shift/中键点击保持浏览器默认（新标签打开服务端渲染的页面）
+function openProductLink(e, id) {
+  if (e && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button === 1)) return true;
+  if (e) e.preventDefault();
+  openProductDetail(id, { push: true });
+  return false;
+}
+
+function openProductDetail(id, opts) {
+  opts = opts || {};
+  const view = document.getElementById('product-detail-view');
+  if (!view) return;
+  const wasOpen = !!pdOpenId;
+  pdOpenId = id;
+  pdImageIndex = 0;
+  if (opts.push && !wasOpen) {
+    history.pushState({ pd: id }, '', '/product/' + encodeURIComponent(id));
+    pdPushed = true;
+  } else if (opts.push && wasOpen) {
+    history.replaceState({ pd: id }, '', '/product/' + encodeURIComponent(id));
+  }
+  window.scrollTo(0, 0);
+  pdPositionView();
+  view.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  renderProductDetail();
+  view.scrollTop = 0;
+}
+
+// 详情视图盖在页面内容上，但把顶部 Header 留在外面（购物车、语言切换还能用）
+function pdPositionView() {
+  const view = document.getElementById('product-detail-view');
+  const header = document.querySelector('header.ae-header') || document.querySelector('header');
+  if (!view) return;
+  const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0;
+  view.style.top = top + 'px';
+}
+
+function hideProductDetailView() {
+  pdOpenId = null;
+  const view = document.getElementById('product-detail-view');
+  if (view) { view.classList.add('hidden'); view.innerHTML = ''; }
+  document.body.style.overflow = '';
+  document.title = DEFAULT_PAGE_TITLE;
+}
+
+function closeProductDetail() {
+  if (!pdOpenId) return;
+  if (pdPushed && history.state && history.state.pd) {
+    pdPushed = false;
+    history.back(); // popstate 里会真正关闭
+    return;
+  }
+  // 直接从分享链接进来的：没有"上一页"可回，换成首页网址
+  history.replaceState(null, '', '/');
+  hideProductDetailView();
+}
+
+function initProductRouting() {
+  window.addEventListener('popstate', () => {
+    const id = pdIdFromPath();
+    if (id) { openProductDetail(id, { push: false }); }
+    else if (pdOpenId) { pdPushed = false; hideProductDetailView(); }
+  });
+  window.addEventListener('resize', () => { if (pdOpenId) pdPositionView(); });
+  const id = pdIdFromPath();
+  if (id) openProductDetail(id, { push: false });
+}
+
+function pdSetImage(i) {
+  const item = pdFindItem(pdOpenId);
+  if (!item) return;
+  const imgs = (item.images && item.images.length > 0) ? item.images : (item.spinImage ? [item.spinImage] : []);
+  if (!imgs[i]) return;
+  pdImageIndex = i;
+  const main = document.getElementById('pd-main-img');
+  if (main) main.src = imgs[i];
+  document.querySelectorAll('#product-detail-view .ae-pd-thumb').forEach((b, idx) => b.classList.toggle('active', idx === i));
+}
+
+function pdZoomCurrent() {
+  const item = pdFindItem(pdOpenId);
+  if (!item) return;
+  const imgs = (item.images && item.images.length > 0) ? item.images : [item.spinImage];
+  if (imgs[pdImageIndex]) openZoomModal(imgs[pdImageIndex]);
+}
+
+function pdSelectOption(id, type, value) {
+  selectOption(id, type, value); // 会重画卡片；详情页也跟着重画
+  renderProductDetail();
+}
+
+function pdAddToCart() {
+  const item = pdFindItem(pdOpenId);
+  if (!item) return;
+  if (item.categoryId === 'nails') addNailToCart(item.id); else addSimpleToCart(item.categoryId, item.id);
+  renderProductDetail();
+}
+
+// 描述是纯文本：先转义，再按空行分段、单个换行变 <br>
+function pdDescriptionHtml(text) {
+  const t = String(text || '').trim();
+  if (!t) return '';
+  return t.split(/\n\s*\n/).map(par => `<p>${escapeHtml(par.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+}
+
+function renderProductDetail() {
+  const view = document.getElementById('product-detail-view');
+  if (!view || !pdOpenId) return;
+  const item = pdFindItem(pdOpenId);
+  if (!item) {
+    // 数据还没加载完，或者商品不存在
+    view.innerHTML = `<div class="ae-pd"><button type="button" class="ae-pd-back" onclick="closeProductDetail()">${pdText('backToShop', '← Back to shop')}</button><p style="padding:48px 0;text-align:center;color:#78716c">${pdText('productNotFound', "Sorry, we couldn't find that product.")}</p></div>`;
+    return;
+  }
+  const cat = item.categoryId;
+  const isNails = cat === 'nails';
+  const imgs = (item.images && item.images.length > 0) ? item.images : (item.spinImage ? [item.spinImage] : []);
+  if (pdImageIndex >= imgs.length) pdImageIndex = 0;
+  const mainImg = imgs[pdImageIndex] || 'https://via.placeholder.com/600';
+
+  document.title = `${item.title} | Huahua Art`;
+
+  const desc = currentLang === 'zh' ? item.descriptionZh : item.descriptionEn;
+
+  // 甲型 / 尺码选择：跟商品卡片一样的规则（缺货划线、切换甲型后自动换到有货的尺码）
+  let optionsHtml = '';
+  let canBuy = false;
+  if (isNails) {
+    const sel = activeSelections[item.id] || (activeSelections[item.id] = pickDefaultSelection(item));
+    const shapes = Array.isArray(item.shapes) ? item.shapes : [];
+    const sizes = Array.isArray(item.sizes) ? item.sizes : [];
+    const chip = (type, v, inStock, isCurrent) => {
+      const cls = isCurrent ? 'bg-stone-900 text-white shadow-sm' : (inStock ? 'bg-stone-100 text-stone-600 hover:bg-stone-200' : 'bg-stone-50 text-stone-300 line-through cursor-not-allowed');
+      return `<button type="button" ${inStock ? `onclick="pdSelectOption('${item.id}', '${type}', '${escapeHtml(v)}')"` : 'disabled'} class="ae-chip rounded-lg text-xs font-medium transition-all ${cls}">${escapeHtml(v)}</button>`;
+    };
+    if (shapes.length > 0) {
+      optionsHtml += `<div class="ae-pd-opt"><span class="ae-pd-opt-label">${pdText('pdShape', 'Shape:')}</span><div class="ae-chips">${shapes.map(sh => chip('shape', sh, isShapeInStock(item, sh), sel.shape === sh)).join('')}</div></div>`;
+    }
+    if (sizes.length > 0) {
+      optionsHtml += `<div class="ae-pd-opt"><div style="display:flex;justify-content:space-between;align-items:center"><span class="ae-pd-opt-label">${pdText('pdSize', 'Size:')}</span><button type="button" onclick="openSizeModal('${item.id}')" class="text-xs text-amber-800 underline hover:text-amber-900 ae-tap">Size Guide</button></div><div class="ae-chips">${sizes.map(sz => chip('size', sz, isSizeInStock(item, sel.shape, sz), sel.size === sz)).join('')}</div></div>`;
+    }
+    canBuy = isShapeInStock(item, sel.shape) && isSizeInStock(item, sel.shape, sel.size);
+  } else {
+    canBuy = (item.stockQuantity || 0) > 0;
+  }
+
+  // 主按钮：加购物车 / 咨询报价 / 已售罄
+  let actionHtml;
+  if (!canBuy) {
+    actionHtml = `<button type="button" disabled class="ae-pd-cta ae-pd-cta-off">${pdText('soldOutBtn', 'Sold Out')}</button>`;
+  } else if (!isNails && !isOnlineCheckoutAllowed(cat)) {
+    actionHtml = `<a href="${escapeHtml(buildInquiryHref(item))}" class="ae-pd-cta" style="text-decoration:none">${pdText('inquireBtn', 'Inquire for Quote')}</a>`;
+  } else {
+    actionHtml = `<button type="button" onclick="pdAddToCart()" class="ae-pd-cta">+ Add to cart</button>`;
+  }
+
+  // 尺寸（非穿戴甲）：长宽高 mm
+  let dimsHtml = '';
+  if (!isNails && (item.length > 0 || item.width > 0 || item.height > 0)) {
+    dimsHtml = `<div class="ae-pd-section"><h2>${pdText('productDimensionsLabel', 'Dimensions')}</h2><p>${item.length} × ${item.width} × ${item.height} mm <button type="button" onclick="openDimensionsModal('${item.id}', '${cat}')" class="text-xs text-amber-800 underline ae-tap" style="margin-left:8px">Size Guide</button></p></div>`;
+  }
+
+  const policyNote = isNails ? `<p class="ae-pd-note">${pdText('nailsPolicyNote', '')} <a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold">${pdText('policyLinkShort', 'Return policy')}</a></p>`
+    : `<p class="ae-pd-note"><a href="#" onclick="openPolicyModal(); return false;" class="underline font-semibold">${pdText('policyLinkLabel', 'Shipping & Returns Policy')}</a></p>`;
+
+  const thumbsHtml = imgs.length > 1 ? `<div class="ae-pd-thumbs">${imgs.map((u, i) => `<button type="button" class="ae-pd-thumb ${i === pdImageIndex ? 'active' : ''}" onclick="pdSetImage(${i})"><img src="${escapeHtml(u)}" alt=""></button>`).join('')}</div>` : '';
+
+  view.innerHTML = `
+    <div class="ae-pd">
+      <button type="button" class="ae-pd-back" onclick="closeProductDetail()">${pdText('backToShop', '← Back to shop')}</button>
+      <div class="ae-pd-grid">
+        <div class="ae-pd-media">
+          <div class="ae-pd-main" onclick="pdZoomCurrent()">
+            <img id="pd-main-img" src="${escapeHtml(mainImg)}" alt="${escapeHtml(item.title)}">
+            <span class="ae-pd-tag ${item.tagClass || 'bg-stone-900 text-white'}">${escapeHtml(item.tagKey || 'New')}</span>
+            <button type="button" class="ae-pd-360" onclick="event.stopPropagation(); open360Modal('${item.id}')"><i class="fa-solid fa-rotate"></i> 360°</button>
+          </div>
+          ${thumbsHtml}
+        </div>
+        <div class="ae-pd-info">
+          <h1>${escapeHtml(item.title)}</h1>
+          ${item.subtitle ? `<p class="ae-pd-sub">${escapeHtml(item.subtitle)}</p>` : ''}
+          <div class="ae-pd-price">${buildPriceDisplayHtml(item)}</div>
+          ${optionsHtml}
+          <div class="ae-pd-actions">${actionHtml}</div>
+          ${policyNote}
+          ${desc ? `<div class="ae-pd-section"><h2>${pdText('productDescriptionTitle', 'About this piece')}</h2><div class="ae-pd-desc">${pdDescriptionHtml(desc)}</div></div>` : ''}
+          ${dimsHtml}
+        </div>
+      </div>
+    </div>`;
+}
+
 function scrollToDeepLinkedProduct() {
   const params = new URLSearchParams(window.location.search);
   const targetId = params.get('product');
