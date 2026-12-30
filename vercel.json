@@ -1,6 +1,8 @@
 {
   "rewrites": [
-    { "source": "/product/:id", "destination": "/api/product-page?id=:id" },
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" }
+    { "source": "/product/:id", "destination": "/api/seo?kind=product&id=:id" },
+    { "source": "/sitemap.xml", "destination": "/api/seo?kind=sitemap" },
+    { "source": "/api/refund-order", "destination": "/api/admin-order?action=refund" },
+    { "source": "/api/resend-order-email", "destination": "/api/admin-order?action=resend-email" }
   ]
 }
