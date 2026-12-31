@@ -146,6 +146,17 @@
     .ae-pd-desc p, .ae-pd-section p { margin: 0 0 12px; font-size: 14px; line-height: 1.7; color: #44403c; }
     .ae-pd-more { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #92400e; text-decoration: none; }
     .ae-pd-more:hover { text-decoration: underline; }
+    .ae-pd-share { margin-top: 10px; }
+    .ae-pd-share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; background: #fff; color: #44403c; border: 1px solid #d6d3d1; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .ae-pd-share-btn:hover { background: #f5f5f4; }
+    #pd-share-menu { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    #pd-share-menu.hidden { display: none; }
+    #pd-share-menu button { min-height: 38px; padding: 0 14px; background: #fff; border: 1px solid #e7e5e4; border-radius: 999px; font-size: 13px; font-weight: 600; color: #44403c; cursor: pointer; }
+    #pd-share-menu button:hover { background: #f5f5f4; }
+    @media (pointer: coarse), (max-width: 639px) {
+      .ae-pd-share-btn { width: 100%; min-height: 44px; }
+      #pd-share-menu button { min-height: 44px; }
+    }
     @media (max-width: 639px) {
       .ae-pd { padding: 8px 14px 40px; }
       .ae-pd-grid { grid-template-columns: 1fr; gap: 18px; }

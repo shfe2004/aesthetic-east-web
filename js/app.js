@@ -159,6 +159,7 @@ const i18n = {
     policyTitle: "Shipping & Returns Policy",
     policyFooterLink: "Shipping & Returns Policy",
     trackOrderLink: "Track your order",
+    shareBtn: "Share", shareCopy: "Copy link", shareCopied: "Link copied!", shareEmail: "Email", shareEmailBody: "Thought you might like this:",
     viewDetails: "View details", backToShop: "← Back to shop", productNotFound: "Sorry, we couldn't find that product.", productDescriptionTitle: "About this piece", productDimensionsLabel: "Dimensions", pdShape: "Shape:", pdSize: "Size:",
     stateZipWarningText: "ZIP code {zip} is in {states}, but you selected {state}. Please check which one is correct.",
     stateZipUse: "Use {st}", stateZipKeep: "Keep {st}",
@@ -295,6 +296,7 @@ const i18n = {
     policyTitle: "配送与退货政策",
     policyFooterLink: "配送与退货政策",
     trackOrderLink: "查询订单",
+    shareBtn: "分享", shareCopy: "复制链接", shareCopied: "链接已复制！", shareEmail: "邮件", shareEmailBody: "我看到这个，觉得你可能会喜欢：",
     viewDetails: "查看详情", backToShop: "← 返回商店", productNotFound: "抱歉，找不到这件商品。", productDescriptionTitle: "商品介绍", productDimensionsLabel: "尺寸", pdShape: "甲型：", pdSize: "尺码：",
     stateZipWarningText: "邮编 {zip} 属于 {states}，但你选的是 {state}。请确认哪一个才是对的。",
     stateZipUse: "改用 {st}", stateZipKeep: "保持 {st}",
@@ -1903,6 +1905,7 @@ function openProductDetail(id, opts) {
   const wasOpen = !!pdOpenId;
   pdOpenId = id;
   pdImageIndex = 0;
+  pdShareMenuOpen = false;
   if (opts.push && !wasOpen) {
     history.pushState({ pd: id }, '', '/product/' + encodeURIComponent(id));
     pdPushed = true;
@@ -1955,6 +1958,77 @@ function initProductRouting() {
   window.addEventListener('resize', () => { if (pdOpenId) pdPositionView(); });
   const id = pdIdFromPath();
   if (id) openProductDetail(id, { push: false });
+}
+
+
+// ---- 分享（详情页）----
+// 手机/平板：调用系统自带的分享面板（微信、WhatsApp、iMessage、Instagram 私信等都在里面）；
+// 电脑：展开一个小菜单——复制链接、Pinterest、Facebook、X、邮件。
+// 分享的是规范网址 /product/<ID>，带 ?utm_source=share 方便以后在统计里看出有多少访问来自分享。
+let pdShareMenuOpen = false;
+
+function pdShareUrl(id) {
+  return `${window.location.origin}/product/${encodeURIComponent(id)}?utm_source=share`;
+}
+
+function pdShareInfo() {
+  const item = pdFindItem(pdOpenId);
+  if (!item) return null;
+  const imgs = (item.images && item.images.length > 0) ? item.images : (item.spinImage ? [item.spinImage] : []);
+  return { item, url: pdShareUrl(item.id), title: `${item.title} | Huahua Art`, image: imgs[0] || '' };
+}
+
+async function pdShare() {
+  const info = pdShareInfo();
+  if (!info) return;
+  const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (isTouch && navigator.share) {
+    try {
+      await navigator.share({ title: info.title, text: info.item.title, url: info.url });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // 顾客自己关掉了分享面板
+      // 其它原因失败（浏览器不支持等）：退回到菜单
+    }
+  }
+  pdShareMenuOpen = !pdShareMenuOpen;
+  const menu = document.getElementById('pd-share-menu');
+  if (menu) menu.classList.toggle('hidden', !pdShareMenuOpen);
+}
+
+async function pdShareCopy() {
+  const info = pdShareInfo();
+  if (!info) return;
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(info.url); ok = true; }
+  } catch (e) { ok = false; }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = info.url; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
+      ok = document.execCommand('copy'); document.body.removeChild(ta);
+    } catch (e) { ok = false; }
+  }
+  const btn = document.getElementById('pd-share-copy');
+  if (btn) {
+    const orig = pdText('shareCopy', 'Copy link');
+    btn.textContent = ok ? pdText('shareCopied', 'Link copied!') : info.url;
+    setTimeout(() => { const b = document.getElementById('pd-share-copy'); if (b) b.textContent = orig; }, ok ? 2000 : 6000);
+  }
+}
+
+function pdShareTo(target) {
+  const info = pdShareInfo();
+  if (!info) return;
+  const u = encodeURIComponent(info.url), t = encodeURIComponent(info.title);
+  let href = '';
+  if (target === 'pinterest') href = `https://www.pinterest.com/pin/create/button/?url=${u}&description=${t}${info.image ? '&media=' + encodeURIComponent(info.image) : ''}`;
+  else if (target === 'facebook') href = `https://www.facebook.com/sharer/sharer.php?u=${u}`;
+  else if (target === 'x') href = `https://twitter.com/intent/tweet?url=${u}&text=${encodeURIComponent(info.item.title)}`;
+  else if (target === 'email') { window.location.href = `mailto:?subject=${t}&body=${encodeURIComponent(pdText('shareEmailBody', 'Thought you might like this:') + '\n\n' + info.item.title + '\n' + info.url)}`; return; }
+  if (href) window.open(href, '_blank', 'noopener,noreferrer');
 }
 
 function pdSetImage(i) {
@@ -2074,6 +2148,16 @@ function renderProductDetail() {
           <div class="ae-pd-price">${buildPriceDisplayHtml(item)}</div>
           ${optionsHtml}
           <div class="ae-pd-actions">${actionHtml}</div>
+          <div class="ae-pd-share">
+            <button type="button" class="ae-pd-share-btn" onclick="pdShare()" aria-haspopup="true"><i class="fa-solid fa-arrow-up-from-bracket"></i> ${pdText('shareBtn', 'Share')}</button>
+            <div id="pd-share-menu" class="${pdShareMenuOpen ? '' : 'hidden'}">
+              <button type="button" id="pd-share-copy" onclick="pdShareCopy()">${pdText('shareCopy', 'Copy link')}</button>
+              <button type="button" onclick="pdShareTo('pinterest')">Pinterest</button>
+              <button type="button" onclick="pdShareTo('facebook')">Facebook</button>
+              <button type="button" onclick="pdShareTo('x')">X</button>
+              <button type="button" onclick="pdShareTo('email')">${pdText('shareEmail', 'Email')}</button>
+            </div>
+          </div>
           ${policyNote}
           ${desc ? `<div class="ae-pd-section"><h2>${pdText('productDescriptionTitle', 'About this piece')}</h2><div class="ae-pd-desc">${pdDescriptionHtml(desc)}</div></div>` : ''}
           ${dimsHtml}
