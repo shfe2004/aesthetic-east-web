@@ -1,4 +1,4 @@
-// /api/track-product-interest.js
+// （由 api/track.js 调用；对外网址不变，见 vercel.json）
 // Vercel Serverless Function —— 接收前台批量上报的"商品浏览停留时长"，存进 Supabase 的
 // product_interest 表，供后台"商品兴趣分析"板块统计用。具体怎么测出"停留时长"的，
 // 以及匿名访客 ID 是怎么回事，见 sql/add_product_interest_tracking.sql 顶部的说明。
@@ -17,7 +17,7 @@ const MAX_ENTRIES_PER_REQUEST = 50;
 // 单个商品 ID / 分类字符串的长度上限，同样是防御性截断，不是业务需要
 const MAX_ID_LENGTH = 100;
 
-export default async function handler(req, res) {
+export async function trackProductInterest(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;

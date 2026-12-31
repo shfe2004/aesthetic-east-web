@@ -2,7 +2,10 @@
   "rewrites": [
     { "source": "/product/:id", "destination": "/api/seo?kind=product&id=:id" },
     { "source": "/sitemap.xml", "destination": "/api/seo?kind=sitemap" },
+    { "source": "/api/product-feed", "destination": "/api/seo?kind=feed" },
     { "source": "/api/refund-order", "destination": "/api/admin-order?action=refund" },
-    { "source": "/api/resend-order-email", "destination": "/api/admin-order?action=resend-email" }
+    { "source": "/api/resend-order-email", "destination": "/api/admin-order?action=resend-email" },
+    { "source": "/api/track-visit", "destination": "/api/track?kind=visit" },
+    { "source": "/api/track-product-interest", "destination": "/api/track?kind=interest" }
   ]
 }

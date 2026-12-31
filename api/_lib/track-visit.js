@@ -1,4 +1,4 @@
-// /api/track-visit.js
+// （由 api/track.js 调用；对外网址不变，见 vercel.json）
 // Vercel Serverless Function —— 接收前台发来的一条访问记录，补上地理位置信息后存进 Supabase。
 //
 // 地理位置怎么来的：不需要接入任何第三方地理位置查询服务（这类服务通常要收费或限制调用次数）。
@@ -24,7 +24,7 @@
 // 允许写入的 source 分类，跟前台 js/app.js 里分类逻辑保持一致，防止被人恶意塞入乱七八糟的值
 const VALID_SOURCES = new Set(['instagram', 'facebook', 'tiktok', 'search', 'direct', 'referral', 'other']);
 
-export default async function handler(req, res) {
+export async function trackVisit(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;

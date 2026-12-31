@@ -8,6 +8,8 @@
 // 数据来自公开可读的表，用 SUPABASE_URL + SUPABASE_ANON_KEY（跟 product-feed.js 同一组环境变量）。
 // 可选环境变量：SITE_URL（规范网址，默认 https://www.huahua-art.com）、SITE_NAME（默认 Huahua Art）。
 
+import { unitPriceForOne } from './pricing.js';
+
 const ID_RE = /^[A-Za-z0-9._~-]{1,100}$/;
 const DEFAULT_SITE = 'https://www.huahua-art.com';
 
@@ -49,20 +51,6 @@ function originForStatic(req, siteUrl) {
     .filter(Boolean).forEach(h => allowed.add(String(h).replace(/^https?:\/\//, '')));
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
   return allowed.has(host) ? `https://${host}` : siteUrl;
-}
-
-// 第 1 件的价格：跟前台 computeUnitPriceForQty(item, 1) 同一套规则
-function unitPriceForOne(product, categoryRow, tiers) {
-  const base = parseFloat(product.price) || 0;
-  if (tiers && tiers.length > 0) {
-    let applicable = null;
-    tiers.forEach(t => { if (1 >= t.minQty) applicable = t; });
-    return applicable ? applicable.unitPrice : base;
-  }
-  let d = product.discount_percent;
-  if (d === null || d === undefined) d = categoryRow ? categoryRow.default_discount_percent : null;
-  if (d !== null && d !== undefined && !isNaN(parseFloat(d))) return base * (1 - parseFloat(d) / 100);
-  return base;
 }
 
 export async function productPage(req, res) {

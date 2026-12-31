@@ -1,4 +1,4 @@
-// /api/product-feed.js
+// /api/product-feed.js（实际代码在 api/_lib/product-feed.js，由 api/seo.js 调用；对外网址不变，见 vercel.json）
 // Vercel Serverless Function —— 生成一份 Meta（Instagram/Facebook Shop/Marketplace 共用同一套后台
 // Commerce Manager）能识别的商品目录订阅（RSS 2.0 + Google/Meta 购物专用字段）。
 //
@@ -16,6 +16,8 @@
 //   SUPABASE_ANON_KEY    = 你的 Supabase anon public key（跟 js/supabase-client.js 里那个一样）
 //   SITE_URL             = 你网站的完整地址，例如 https://你的网站.vercel.app（不要带最后的斜杠）
 // 这几个都不是敏感信息（anon key 本来就写在前台代码里谁都能看到），加完照常需要 Redeploy 一次。
+
+import { unitPriceForOne } from './pricing.js';
 
 function escapeXml(str) {
   return String(str == null ? '' : str)
@@ -52,31 +54,48 @@ function buildFeedItemId(productId, shape, size) {
   return `${productId}-${shapeAbbr}-${size}`.toUpperCase();
 }
 
-export default async function handler(req, res) {
+export async function productFeed(req, res) {
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_ANON_KEY;
-  const siteUrl = (process.env.SITE_URL || '').replace(/\/$/, '');
+  const siteUrl = (process.env.SITE_URL || 'https://www.huahua-art.com').replace(/\/$/, '');
+  const brand = process.env.SITE_NAME || 'Huahua Art';
 
-  if (!supabaseUrl || !supabaseKey || !siteUrl) {
-    res.status(500).send('服务器还没配置 SUPABASE_URL / SUPABASE_ANON_KEY / SITE_URL，请先在 Vercel 环境变量里添加并重新部署。');
+  if (!supabaseUrl || !supabaseKey) {
+    res.status(500).send('服务器还没配置 SUPABASE_URL / SUPABASE_ANON_KEY，请先在 Vercel 环境变量里添加并重新部署。');
     return;
   }
 
   try {
-    const [products, nailOptions, productImages, nailAvailability] = await Promise.all([
+    const [products, nailOptions, productImages, nailAvailability, categories, tierRows] = await Promise.all([
       supabaseSelect(supabaseUrl, supabaseKey, 'products', 'select=*'),
       supabaseSelect(supabaseUrl, supabaseKey, 'nail_options', 'select=*'),
       supabaseSelect(supabaseUrl, supabaseKey, 'product_images', 'select=*&order=display_order.asc'),
       // 这个视图查不到就当作"没有配置库存"处理，不阻断整个 feed 生成
-      supabaseSelect(supabaseUrl, supabaseKey, 'nail_variant_availability', 'select=*').catch(() => [])
+      supabaseSelect(supabaseUrl, supabaseKey, 'nail_variant_availability', 'select=*').catch(() => []),
+      // 分类（是否下架、默认折扣）和阶梯价：用来算出跟网站页面上一致的价格
+      supabaseSelect(supabaseUrl, supabaseKey, 'categories', 'select=*').catch(() => []),
+      supabaseSelect(supabaseUrl, supabaseKey, 'tiered_pricing_tiers', 'select=group_id,min_qty,unit_price&order=min_qty.asc').catch(() => [])
     ]);
+    const categoryById = {};
+    categories.forEach(c => { categoryById[c.id] = c; });
 
     const items = [];
 
     products.forEach(p => {
+      const catRow = categoryById[p.category_id] || null;
+      // 分类已下架的商品，网站上不展示、详情页是 404，目录里也不要放
+      if (catRow && catRow.is_active === false) return;
       const title = p.title_en || p.title || '';
-      const description = p.subtitle_en || p.subtitle || title;
-      const price = parseFloat(p.price || 0).toFixed(2);
+      // 描述优先用后台填的"商品描述"（英文，没有就用中文），其次副标题；Meta 要求纯文本，限长
+      const description = String(p.description_en || p.description_zh || p.subtitle_en || p.subtitle || title).replace(/\s+/g, ' ').trim().slice(0, 5000);
+      const tiers = p.tiered_pricing_group_id
+        ? tierRows.filter(t => String(t.group_id) === String(p.tiered_pricing_group_id)).map(t => ({ minQty: parseInt(t.min_qty, 10), unitPrice: parseFloat(t.unit_price) }))
+        : [];
+      const priceNum = parseFloat(p.price || 0);
+      const price = priceNum.toFixed(2);
+      // 网站上实际卖的价格（折扣/阶梯价）；比原价低时，Meta 用 price=原价 + sale_price=现价
+      const effective = unitPriceForOne(p, catRow, tiers);
+      const salePrice = (effective < priceNum - 0.004) ? effective.toFixed(2) : null;
       const imgs = productImages
         .filter(img => img.product_id === p.id)
         .map(img => img.image_url);
@@ -98,6 +117,7 @@ export default async function handler(req, res) {
             title,
             description,
             price,
+            salePrice,
             image: mainImage,
             extraImages,
             available: true // 没配置库存视为"未设置"，沿用不阻拦的老规矩
@@ -116,6 +136,7 @@ export default async function handler(req, res) {
               title: `${title} - ${shape} / ${size}`,
               description,
               price,
+              salePrice,
               image: mainImage,
               extraImages,
               available,
@@ -131,6 +152,7 @@ export default async function handler(req, res) {
           title,
           description,
           price,
+          salePrice,
           image: mainImage,
           extraImages,
           available: (parseInt(p.stock_quantity || 0, 10) > 0)
@@ -139,7 +161,7 @@ export default async function handler(req, res) {
     });
 
     const itemsXml = items.map(item => {
-      const link = `${siteUrl}/?product=${encodeURIComponent(item.groupId || item.id)}`;
+      const link = `${siteUrl}/product/${encodeURIComponent(item.groupId || item.id)}`;
       const extraImagesXml = item.extraImages.map(img => `      <g:additional_image_link>${cdata(img)}</g:additional_image_link>`).join('\n');
       const variantXml = item.variantShape
         ? `      <g:item_group_id>${escapeXml(item.groupId)}</g:item_group_id>\n      <g:pattern>${cdata(item.variantShape)}</g:pattern>\n      <g:size>${cdata(item.variantSize)}</g:size>\n`
@@ -153,13 +175,14 @@ export default async function handler(req, res) {
 ${extraImagesXml ? extraImagesXml + '\n' : ''}      <g:availability>${item.available ? 'in stock' : 'out of stock'}</g:availability>
       <g:condition>new</g:condition>
       <g:price>${item.price} USD</g:price>
+${item.salePrice ? `      <g:sale_price>${item.salePrice} USD</g:sale_price>\n` : ''}      <g:brand>${cdata(brand)}</g:brand>
 ${variantXml}    </item>`;
     }).join('\n');
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>
-    <title>Aesthetic East Product Feed</title>
+    <title>${escapeXml(brand)} Product Feed</title>
     <link>${escapeXml(siteUrl)}</link>
     <description>Auto-generated product catalog for Meta Commerce Manager (Instagram / Facebook Shop / Marketplace)</description>
 ${itemsXml}
