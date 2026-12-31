@@ -120,7 +120,7 @@ const ADMIN_I18N = {
     sourceOther: "Other",
     orderMgmtTitle: "📋 Order Management",
     simulatedBadge: "Stripe payments",
-    showUnpaidOrders: "Show unpaid / expired orders",
+    ordFilterTodo: "To do (paid, not shipped)", ordFilterPaid: "All paid", ordFilterShipped: "Shipped (label created)", ordFilterRefunded: "Refunded", ordFilterUnpaid: "Unpaid / expired / cancelled", ordFilterAll: "All orders", noOrdersInFilter: "Nothing here. Switch the filter above to see other orders.",
     orderStatus_paid: "Paid", orderStatus_awaiting_payment: "Awaiting payment", orderStatus_expired: "Expired",
     orderStatus_payment_failed: "Payment failed", orderStatus_cancelled: "Cancelled", orderStatus_refunded: "Refunded",
     orderStatus_pending_test_payment: "Simulated (legacy)", orderStatus_shipped: "Shipped",
@@ -573,7 +573,7 @@ const ADMIN_I18N = {
     sourceOther: "其它",
     orderMgmtTitle: "📋 订单管理",
     simulatedBadge: "Stripe 收款",
-    showUnpaidOrders: "显示未付款 / 已过期订单",
+    ordFilterTodo: "待处理（已付款，未发货）", ordFilterPaid: "全部已付款", ordFilterShipped: "已发货（已生成运单）", ordFilterRefunded: "已退款", ordFilterUnpaid: "未付款 / 已过期 / 已取消", ordFilterAll: "全部订单", noOrdersInFilter: "这里没有订单。切换上方的筛选可以查看其他订单。",
     orderStatus_paid: "已付款", orderStatus_awaiting_payment: "等待付款", orderStatus_expired: "已过期",
     orderStatus_payment_failed: "付款失败", orderStatus_cancelled: "已取消", orderStatus_refunded: "已退款",
     orderStatus_pending_test_payment: "模拟订单（旧）", orderStatus_shipped: "已发货",
@@ -4247,11 +4247,25 @@ async function loadAdminOrders() {
       return;
     }
 
-    const unpaidStatuses = ['awaiting_payment', 'expired', 'payment_failed', 'cancelled'];
-    const showUnpaid = !!document.getElementById('show-unpaid-orders')?.checked;
-    const visibleOrders = showUnpaid ? orders : orders.filter(o => !unpaidStatuses.includes(o.status));
+    // 订单筛选：默认只显示"待处理"（已付款、还没生成运单的），这是每天打开后台最需要看的
+    const orderFilters = {
+      todo:     o => o.status === 'paid' && o.label_status !== 'success',
+      paid:     o => o.status === 'paid',
+      shipped:  o => o.status === 'paid' && o.label_status === 'success',
+      refunded: o => o.status === 'refunded' || (Number(o.refunded_cents) || 0) > 0,
+      unpaid:   o => ['awaiting_payment', 'expired', 'payment_failed', 'cancelled'].includes(o.status),
+      all:      () => true
+    };
+    const filterSel = document.getElementById('admin-order-filter');
+    const current = (filterSel && filterSel.value) || 'todo';
+    if (filterSel) {
+      const labelKey = { todo: 'ordFilterTodo', paid: 'ordFilterPaid', shipped: 'ordFilterShipped', refunded: 'ordFilterRefunded', unpaid: 'ordFilterUnpaid', all: 'ordFilterAll' };
+      filterSel.innerHTML = Object.keys(orderFilters).map(k => `<option value="${k}">${t(labelKey[k])} (${orders.filter(orderFilters[k]).length})</option>`).join('');
+      filterSel.value = orderFilters[current] ? current : 'todo';
+    }
+    const visibleOrders = orders.filter(orderFilters[(filterSel && filterSel.value) || 'todo']);
     if (visibleOrders.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-gray-500">${t('noOrders')}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-gray-500">${t('noOrdersInFilter')}</td></tr>`;
       return;
     }
 

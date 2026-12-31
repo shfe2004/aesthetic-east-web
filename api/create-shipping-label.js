@@ -66,6 +66,24 @@ export default async function handler(req, res) {
     return;
   }
 
+  // 登录之外，还要有"订单管理（manage_orders）"权限（超级管理员自动拥有）。
+  // 用管理员自己的 token 调数据库函数 admin_has_permission，跟退款接口是同一套判断。
+  let allowed = false;
+  try {
+    const permRes = await fetch(`${supabaseUrl}/rest/v1/rpc/admin_has_permission`, {
+      method: 'POST',
+      headers: { apikey: supabaseAnonKey, Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ perm_key: 'manage_orders' })
+    });
+    allowed = permRes.ok && (await permRes.json()) === true;
+  } catch (e) {
+    console.error('permission check failed', e.message);
+  }
+  if (!allowed) {
+    res.status(403).json({ error: '你的账号没有"订单管理"权限，不能生成运单。' });
+    return;
+  }
+
   const { order_id } = req.body || {};
   if (!order_id) {
     res.status(400).json({ error: '缺少订单号。' });
