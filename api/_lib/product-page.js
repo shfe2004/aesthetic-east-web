@@ -10,7 +10,9 @@
 
 import { unitPriceForOne } from './pricing.js';
 
-const ID_RE = /^[A-Za-z0-9._~-]{1,100}$/;
+// 商品 ID 允许字母数字、空格和常见符号（后台自动生成的 ID 可能带空格）；只排除斜杠/反斜杠/控制字符。
+// 查数据库时一律 encodeURIComponent，所以放宽不会带来注入风险。
+const ID_RE = /^[^\/\\\u0000-\u001f]{1,100}$/;
 const DEFAULT_SITE = 'https://www.huahua-art.com';
 
 function esc(s) {
@@ -58,7 +60,7 @@ export async function productPage(req, res) {
   const supabaseKey = process.env.SUPABASE_ANON_KEY;
   const siteUrl = (process.env.SITE_URL || DEFAULT_SITE).replace(/\/$/, '');
   const brand = process.env.SITE_NAME || 'Huahua Art';
-  const id = String((req.query && req.query.id) || '');
+  let id = String((req.query && req.query.id) || '');
 
   const fallbackToHome = () => {
     // 取不到商品数据/页面模板时，退回到首页（带 ?product= 的老深链接会自动滚动到该商品卡片）
@@ -81,7 +83,16 @@ export async function productPage(req, res) {
   let product = null, images = [], category = null, tiers = [], available = true;
   if (ID_RE.test(id)) {
     try {
-      const rows = await sb(supabaseUrl, supabaseKey, `products?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
+      let rows = await sb(supabaseUrl, supabaseKey, `products?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
+      // 网址里的空格是 %20；不同环境下传进来的可能是已解码的，也可能还是 %20，两种都试一次
+      if (!rows[0] && id.includes('%')) {
+        let decoded = null;
+        try { decoded = decodeURIComponent(id); } catch (e) { decoded = null; }
+        if (decoded && decoded !== id && ID_RE.test(decoded)) {
+          rows = await sb(supabaseUrl, supabaseKey, `products?id=eq.${encodeURIComponent(decoded)}&select=*&limit=1`);
+          if (rows[0]) id = decoded;
+        }
+      }
       product = rows[0] || null;
       if (product) {
         const [imgRows, catRows] = await Promise.all([
