@@ -85,6 +85,8 @@ export async function productFeed(req, res) {
       const catRow = categoryById[p.category_id] || null;
       // 分类已下架的商品，网站上不展示、详情页是 404，目录里也不要放
       if (catRow && catRow.is_active === false) return;
+      // 仅咨询的分类（如古董家具）不能在线付款，不放进购物目录，避免用户点进来买不了
+      if (catRow && catRow.allow_online_checkout === false) return;
       const title = p.title_en || p.title || '';
       // 描述优先用后台填的"商品描述"（英文，没有就用中文），其次副标题；Meta 要求纯文本，限长
       const description = String(p.description_en || p.description_zh || p.subtitle_en || p.subtitle || title).replace(/\s+/g, ' ').trim().slice(0, 5000);
